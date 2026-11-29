@@ -1,0 +1,119 @@
+{
+  "type": "x402-observation",
+  "version": 0,
+  "id": "obs_2026-11-28_009507",
+  "observer": {
+    "id": "did:web:vet402.com#obs-key-2026-09",
+    "address": "0x6232335B5264f7aa62a51f8ACc4676D22511Ff3C",
+    "sequence": 9507
+  },
+  "issuedAt": 1795910838,
+  "verdict": {
+    "code": "DELIVERED",
+    "reason": "Payment settled; HTTP 200, non-empty body.",
+    "recheck": null,
+    "checks": {
+      "paymentSettled": true,
+      "httpStatus": 200,
+      "bodyNonEmpty": true,
+      "declaredFormatMatched": null,
+      "sellerReceiptValid": null,
+      "responseHashMatchesSeller": null
+    }
+  },
+  "resourceUrl": "https://mpp.orthogonal.com/serper/autocomplete",
+  "payment": {
+    "network": "eip155:4217",
+    "scheme": "mpp-charge",
+    "transaction": "0x07da020a4abeff1fd81c6b91804847f954e553e21694a2958207318355e242e9",
+    "payer": "0x9B59aBF3dc92E7f60A6eeB7c1dEDC6dEB0bB4E51",
+    "payTo": "0x1563CdE0042d17F53b23d91Fd9B73ACE9Da26a09",
+    "asset": "0x20c000000000000000000000b9537d11c60e8b50",
+    "amount": "2000",
+    "decimals": 6,
+    "assetSymbol": "USDC.e",
+    "settledAt": null
+  },
+  "request": {
+    "method": null,
+    "url_hash": "0xb7b86a24debe5245b16b00c5b4cb0ac501524d95b58e906e3ca831ecb7ebba58",
+    "params_hash": null,
+    "params_salted": false,
+    "ts": "2026-11-28T01:38:22.012Z"
+  },
+  "response": {
+    "status": 200,
+    "responseHash": null,
+    "responseHashAlg": null,
+    "responseHashEncoding": null,
+    "responseHashNote": "hash not recorded (the daily remeasure run does not hash the response)",
+    "contentType": null,
+    "bytes": 463,
+    "receivedAt": null,
+    "latencyMs": null
+  },
+  "offer": null,
+  "sellerReceipt": null,
+  "scope": {
+    "proves": [
+      "observer-signed-at-time",
+      "payment-on-chain",
+      "response-status-at-time",
+      "existed-by-anchor-time"
+    ],
+    "doesNotProve": [
+      "content-correctness",
+      "seller-trustworthiness",
+      "seller-availability-now",
+      "refund-entitlement"
+    ],
+    "vantage": "Seen from vet402's network only.",
+    "text": "Proves vet402 paid and what HTTP status came back at this time. Does not prove the content is correct."
+  },
+  "notRecorded": [
+    "request.method",
+    "request.ts: the time recorded is when the spend was reserved, just before the paid request",
+    "response.contentType",
+    "response.receivedAt",
+    "response.latencyMs",
+    "payment.settledAt",
+    "declared output format (not checked in this run)",
+    "request.params_hash: request body not recorded",
+    "response.responseHash: hash not recorded (the daily remeasure run does not hash the response)"
+  ],
+  "source": {
+    "dataset": "remeasure-tempo-2026-11-28",
+    "row": "rows[5]"
+  },
+  "contact": "https://vet402.com/",
+  "anchor": {
+    "status": "anchored",
+    "day": "2026-11-28",
+    "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+    "tx": "2FLteJQdJRUXobHjyRxku2VfxkAwfbXXgciAKNZWu1Y3NZkP7Jen8BUUEhBzfvq6UuCuJGivNGW1wrvMKh83FXmn",
+    "root": "0xc5b5e287401b6cdaa43750480f80d1f99c2b52349cd20c1c858de5f236793234",
+    "leafIndex": 71,
+    "proof": [
+      "0xf6799c3ea21138cf2ec14d2298c304e00833e66da784d8832cfbe9285ccd3fe1",
+      "0x7303fabd1369622cbbc0eb8d322b81b1493c58d49f24bf24b60523caa0ba3b8e",
+      "0x5202b4d0c547b23bcb520e6bb482c7e24ba53434e561f7d4cc416336a01c1230",
+      "0xcfff1f2d8430a6334db7a7cd6e02494b7721069666a0f02b2102edcdd63a9573",
+      "0x91be3c945f04781badc4f8a6b855e75a2503d0002ba9d7e3bf8a8679258c40aa",
+      "0x37f0c11233e7f8a6d3c28686ac0a886e28128ff5504ea02dc7bebdcd9e01c9d8",
+      "0x21446fa799f1ac6fe724c38539af7189c72963fcb1264d2b97b841c21c1c4607",
+      "0x3b191782242334b07d9eb423a1512cbd75db7bb366153b74ac4cbb689b8b4474"
+    ],
+    "count": 154,
+    "sequenceRange": [
+      9436,
+      9589
+    ],
+    "observerAddress": "0x6232335B5264f7aa62a51f8ACc4676D22511Ff3C",
+    "anchoredAt": "2026-11-29T00:10:52.000Z"
+  },
+  "corrections": [],
+  "signature": {
+    "format": "eip712",
+    "signature": "0x5b903cf50c94b45c82ab046a3941da02a8db9d6dff5477c42e065bdf3b9acc254d1be5546eb9b71187c4e62a9d68ed6e93d5bd60f1bf7e34b6b1e96cf7435b251c"
+  }
+}
