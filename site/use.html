@@ -93,7 +93,7 @@ pre.cmd{white-space:pre-wrap;background:var(--card);border:1px solid var(--line)
 </ul>
 <p class="meta">Counted calls are paid calls: purchases whose payment settled, then answered or failed on the seller's side. A seller's 5xx with no settled payment is not a paid call, and with no settled payment the verdict is unknown. Failures that may be vet402's or the facilitator's, or whose cause cannot be told, never count. A payTo vet402 never paid turns pay into unknown. avoid is said only after vet402 has told the seller; until then the verdict is unknown.</p>
 <p class="meta">On Robinhood Chain and Arbitrum, a purchase whose result is held until the seller is told is never used: the verdict comes from the published purchases, and the answer adds <code>heldPurchases</code> and <code>heldNote</code>. A seller with nothing but held purchases is unknown. <a href="https://github.com/kzmttkc/vet402-delivery/blob/main/packages/check/src/verdict.ts" rel="noopener noreferrer nofollow">The rule in code</a></p>
-<p class="meta">As of the 2026-09-30 run, all 63 Arbitrum One sellers are unknown and all 18 Robinhood Chain sellers are unknown: vet402 bought from them in one run, on one day, which is too little to say pay or avoid.</p>
+<p class="meta">As of the 2026-09-30 run, all 63 Arbitrum One sellers are unknown and all 21 Robinhood Chain sellers are unknown: vet402 bought from them in one run, on one day, which is too little to say pay or avoid.</p>
 
 <h2 id="http">HTTP: GET /v1/check</h2>
 <p>Any language, or a browser. Optional <code>chain</code> (solana, tempo, base, algorand, arbitrum, robinhood or a CAIP-2 id) and <code>payTo</code> (the recipient in the 402 you hold). CORS is open.</p>
@@ -182,7 +182,7 @@ pre.cmd{white-space:pre-wrap;background:var(--card);border:1px solid var(--line)
   &quot;payToRecorded&quot;: null,
   &quot;asOf&quot;: {
     &quot;rankDate&quot;: &quot;2026-12-01&quot;,
-    &quot;rankGeneratedAt&quot;: &quot;2026-12-01T01:56:23.010Z&quot;,
+    &quot;rankGeneratedAt&quot;: &quot;2026-12-02T00:08:32.193Z&quot;,
     &quot;recordsPublished&quot;: 9394
   },
   &quot;summary&quot;: &quot;api.xona-agent.com (Solana, Tempo and Base page): vet402 tried 112 purchases on solana from 2026-09-28 to 2026-12-01; 112 settled, 0 came back with an answer. Failures counted against the seller: paid_not_delivered 112. Not counted against the seller: 0 (vet402 or facilitator 0, cause unknown 0). Grade: D, rank 116. Newest purchase: 2026-12-01T01:25:28.978Z on solana, settled_error_status (HTTP 500), tx 3YTb3iUDi6nZ51qgdvmEBBCK75MkBz7K68xD4dqvAEf9QJzhVVsaEpQndUdvHQaUKs596M56Rm7r1FRoiYwQh7Lp. Signed records published: 111 (NOT_DELIVERED 111), 111 for this exact URL; newest obs_2026-11-30_009776, its day&#39;s Merkle root is in Solana memo tx 3qpXx8LYjN8JBqS8kHvxtf6SJf88g4VJqHgxGqH5F42ih19VqMNcY3ek1urGiNHCNoGG5t9ugqBXU3Qj643Zpxif.&quot;,
