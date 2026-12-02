@@ -111,6 +111,7 @@ export async function runKeetaPayRun(opts: {
     let result: KeetaResultFile | undefined;
     let rows: KeetaRemeasureRow[] = [];
     let stopped: string | null = null;
+    const unsettled: string[] = [];
     try {
       const account = await h.loadAccount(h.keyFile, pub);
       const payer = account.publicKeyString.toString();
@@ -139,7 +140,9 @@ export async function runKeetaPayRun(opts: {
       };
       try {
         const sellerRunCount = new Map<string, number>();
+        const unsettledHosts = new Set<string>();
         for (const entry of entries) {
+          if (unsettledHosts.has(entry.host)) continue;
           const seller = sellerForHost(entry.host);
           if (seller) {
             const cap = keetaSellerMaxPerRun(seller);
@@ -185,6 +188,16 @@ export async function runKeetaPayRun(opts: {
             }
             break;
           }
+          if (out.unsettled) {
+            unsettledHosts.add(entry.host);
+            unsettled.push(entry.host);
+            if (unsettledHosts.size > 1) {
+              // Two sellers in one run is more likely vet402's block or its ledger read than two sellers not settling.
+              stopped = `keeta_tx_not_found: ${out.unsettled}`;
+              exitCode = 2;
+              break;
+            }
+          }
           if (out.row.outcome === "refused") {
             if (monthCapStop(out.row)) {
               stopped = `month_cap_reached: ${out.row.detail}`;
@@ -204,7 +217,7 @@ export async function runKeetaPayRun(opts: {
         ...result,
         payer,
         rows,
-        runs: [...result.runs, { startedAt, endedAt: new Date().toISOString(), perPayTo: 1, stopped }],
+        runs: [...result.runs, { startedAt, endedAt: new Date().toISOString(), perPayTo: 1, stopped, ...(unsettled.length ? { servedUnsettled: unsettled } : {}) }],
       };
       h.writeResult(resultPath, result);
       const sent = rows.filter((r) => r.outcome === "sent").length;

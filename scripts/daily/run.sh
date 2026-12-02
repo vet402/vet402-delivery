@@ -637,6 +637,9 @@ keeta_lane() {
     keeta_halt "keeta --pay exit $rc: $out"
     return 0
   fi
+  case "$out" in
+    *"served without settlement"*) notice "keeta: $out" ;;
+  esac
   return 0
 }
 
