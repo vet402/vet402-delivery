@@ -134,6 +134,8 @@ interface RunLike {
   endedAt: string | null;
   perPayTo: number;
   stopped: string | null;
+  /** Keeta: hosts that answered a signed request but put no payment on the ledger. Nothing was paid to them. */
+  servedUnsettled?: string[];
   chainCheck?: { added?: { key: string; tx: string }[]; unmatched?: unknown[]; duplicates?: unknown[] };
 }
 
@@ -180,7 +182,8 @@ export function runOutcome(result: ResultFile, since: string): { ok: boolean; mo
   const resolved = unknownResolvedOnChain(result, r);
   if (resolved.ok) return { ok: true, line: `run ${r.startedAt}..${r.endedAt} stopped at outcome_unknown, and the chain check read each unknown purchase settled on chain (tx ${resolved.txs.join(", ")}): paid once, recorded, not paid again; ${tally(result)}` };
   if (r.stopped) return { ok: false, line: `the run stopped: ${r.stopped}` };
-  return { ok: true, line: `run ${r.startedAt}..${r.endedAt} ended without a stop; ${tally(result)}` };
+  const unsettled = r.servedUnsettled?.length ? `; served without settlement: ${r.servedUnsettled.join(", ")}` : "";
+  return { ok: true, line: `run ${r.startedAt}..${r.endedAt} ended without a stop; ${tally(result)}${unsettled}` };
 }
 
 export function tally(result: ResultFile): string {

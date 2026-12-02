@@ -54,7 +54,30 @@ function headerGetter(h: Headers): (n: string) => string | null {
   return (n) => h.get(n);
 }
 
-export type BuyKeetaOneResult = { row: KeetaRemeasureRow; stop?: string };
+/**
+ * stop: the whole Keeta run ends (the money state is not known).
+ * unsettled: this seller answered 2xx with a body, named no transaction, vet402's block is not on the ledger and the
+ * payer balance did not move. Nothing was paid, so only this seller is left out for the rest of the run.
+ */
+export type BuyKeetaOneResult = { row: KeetaRemeasureRow; stop?: string; unsettled?: string };
+
+async function notFoundEnd(
+  deps: KeetaBuyDeps,
+  balanceBefore: bigint | null,
+  paid: { status: number | null; bodyBytes: number | null; sellerTx: string | null },
+  detail: string,
+): Promise<{ stop: string } | { unsettled: string }> {
+  const stop = { stop: `keeta_tx_not_found: ${detail}` };
+  const served = paid.status !== null && paid.status >= 200 && paid.status < 300 && (paid.bodyBytes ?? 0) > 0;
+  if (!served || paid.sellerTx !== null || balanceBefore === null) return stop;
+  let after: bigint | null;
+  try {
+    after = await deps.balance();
+  } catch {
+    return stop;
+  }
+  return after === balanceBefore ? { unsettled: detail } : stop;
+}
 
 export async function buyKeetaOne(entry: KeetaBuyEntry, deps: KeetaBuyDeps, date: string, slot: number): Promise<BuyKeetaOneResult> {
   const at = deps.now().toISOString();
@@ -311,7 +334,7 @@ export async function buyKeetaOne(entry: KeetaBuyEntry, deps: KeetaBuyDeps, date
         delivered: null,
         tx: blockHash,
       }),
-      stop: `keeta_tx_not_found: ${verified.detail}`,
+      ...(await notFoundEnd(deps, bal, { status: paidStatus, bodyBytes, sellerTx }, verified.detail)),
     };
   }
   const settled = verified.settled === true ? true : verified.settled === false ? false : null;
@@ -539,7 +562,7 @@ async function payFirstFromCatalog(
         tx: blockHash,
         sellerTx,
       }),
-      stop: `keeta_tx_not_found: ${verified.detail}`,
+      ...(await notFoundEnd(deps, bal, { status: paidStatus, bodyBytes, sellerTx }, verified.detail)),
     };
   }
 
@@ -622,7 +645,7 @@ export interface KeetaResultFile {
   date: string;
   payer: string;
   note: string;
-  runs: { startedAt: string; endedAt: string | null; perPayTo: number; stopped: string | null }[];
+  runs: { startedAt: string; endedAt: string | null; perPayTo: number; stopped: string | null; servedUnsettled?: string[] }[];
   rows: KeetaRemeasureRow[];
 }
 

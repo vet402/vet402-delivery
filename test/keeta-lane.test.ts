@@ -553,7 +553,7 @@ test("keeta: makeKeetaCreatePayment accepts a fixture-built mainnet block and re
   );
 });
 
-test("keeta: buyKeetaOne returns a sent row and stop when the ledger never shows the block hash", async () => {
+test("keeta: buyKeetaOne returns a sent row and unsettled when a 2xx answer names no transaction and the ledger never shows the block", async () => {
   const budget = new KeetaBudget(null);
   let tries = 0;
   const deps: KeetaBuyDeps = {
@@ -581,7 +581,8 @@ test("keeta: buyKeetaOne returns a sent row and stop when the ledger never shows
   assert.equal(out.row.outcome, "sent");
   assert.equal(out.row.settled, null);
   assert.equal(out.row.tx, "bh1");
-  assert.match(out.stop ?? "", /^keeta_tx_not_found:/);
+  assert.equal(out.stop, undefined);
+  assert.match(out.unsettled ?? "", /not found after/);
   assert.equal(tries, KEETA_VERIFY_TRIES - 1);
 });
 
@@ -1511,7 +1512,7 @@ test("keeta: freeTrial buy sends payment on the first GET when unpaid would be 2
   assert.equal(out.row.settled, true);
 });
 
-test("keeta: freeTrial pay-first with ledger notFound and 200 body keeps commit (keeta_tx_not_found)", async () => {
+test("keeta: freeTrial pay-first with ledger notFound, 200 body and an unmoved balance keeps commit and is unsettled", async () => {
   const dir = mkdtempSync(join(tmpdir(), "keeta-free-"));
   const budget = new KeetaBudget(join(dir, "b.json"), KEETA_MAX_PER_RUN_ATOMIC, KEETA_MAX_PURCHASES_PER_RUN, "2026-11-16");
   const url = "https://kta-oracle.top/network/pulse";
@@ -1545,10 +1546,122 @@ test("keeta: freeTrial pay-first with ledger notFound and 200 body keeps commit 
     1,
   );
   assert.equal(out.row.outcome, "sent");
-  assert.match(out.stop ?? "", /^keeta_tx_not_found:/);
+  assert.equal(out.stop, undefined);
+  assert.match(out.unsettled ?? "", /not found after/);
   const again = budget.reserve(1000n, key, 1_000_000n);
   assert.ok("refused" in again && again.refused === "already_bought");
   rmSync(dir, { recursive: true });
+});
+
+for (const [name, c] of Object.entries({
+  "the balance moved": { balances: [1_000_000n, 999_000n] },
+  "the balance cannot be read before": { balances: [null, 1_000_000n] },
+  "the balance cannot be read after": { balances: [1_000_000n, "throw"] },
+  "the paid answer is a 500": { status: 500 },
+  "the paid answer has no body": { body: "" },
+  "the paid request throws": { status: -1 },
+  "the seller names a transaction": { sellerTx: "AB12" },
+} as Record<string, { balances?: (bigint | null | "throw")[]; status?: number; body?: string; sellerTx?: string }>)) {
+  for (const path of ["402", "pay-first"] as const) {
+    test(`keeta: ledger notFound still stops the run when ${name} (${path})`, async () => {
+      const balances = [...(c.balances ?? [1_000_000n, 1_000_000n])];
+      const kta = path === "pay-first";
+      const deps: KeetaBuyDeps = {
+        fetch: async (_u, init) => {
+          const paid = Boolean((init?.headers as Record<string, string> | undefined)?.["payment-signature"]);
+          if (!paid) return kta ? new Response('{"trial":true}', { status: 200 }) : new Response(JSON.stringify(pulse.body), { status: 402 });
+          if (c.status === -1) throw new Error("socket closed");
+          const headers: Record<string, string> = {};
+          if (c.sellerTx) headers["payment-response"] = Buffer.from(JSON.stringify({ success: true, transaction: c.sellerTx, network: KEETA_CAIP2 })).toString("base64");
+          return new Response(c.body ?? '{"ok":true}', { status: c.status ?? 200, headers });
+        },
+        payer: "keeta_p",
+        createPayment: async () => ({ headers: { "payment-signature": "x" }, blockHash: "bh_stop", blockBase64: "eA==" }),
+        reader: { getBlock: async () => null, onLedger: async () => false, destroy: async () => undefined },
+        budget: new KeetaBudget(null),
+        balance: async () => {
+          const b = balances.shift();
+          if (b === "throw") throw new Error("rpc");
+          return b ?? null;
+        },
+        now: () => new Date("2026-11-16T12:00:00Z"),
+        sleep: async () => undefined,
+      };
+      const out = await buyKeetaOne(
+        kta
+          ? {
+              url: "https://kta-oracle.top/network/pulse", host: "kta-oracle.top", expectedPayTo: KTA_PAYTO, freeTrial: true, plannedPriceAtomic: "1000",
+              catalogAccept: normalizeKeetaAccept({ scheme: "exact", network: KEETA_CAIP2, amount: "1000", asset: KEETA_USDC, payTo: KTA_PAYTO }),
+            }
+          : { url: "https://keespecs.xyz/api/pulse", host: "keespecs.xyz", expectedPayTo: PAYTO },
+        deps, "2026-11-16", 1,
+      );
+      if (out.row.outcome !== "sent") {
+        // A balance that cannot be read before signing is refused by the budget: nothing is signed.
+        assert.equal(name, "the balance cannot be read before");
+        assert.equal(out.row.tx, null);
+      } else {
+        assert.match(out.stop ?? "", /^keeta_tx_not_found:/);
+      }
+      assert.equal(out.unsettled, undefined);
+    });
+  }
+}
+
+test("keeta: runKeetaPayRun leaves out an unsettled seller and goes on; a second unsettled seller halts the run", async () => {
+  const day = "2026-11-16";
+  const account = KeetaNet.lib.Account.fromSeed(Buffer.alloc(32, 23).toString("hex"), 0);
+  const payer = account.publicKeyString.toString();
+  for (const second of [false, true]) {
+    const resultsDir = mkdtempSync(join(tmpdir(), "keeta-unsettled-"));
+    let written: KeetaResultFile | undefined;
+    const bought: string[] = [];
+    const entry = (url: string, host: string) => ({ url, host, expectedPayTo: host === "keespecs.xyz" ? PAYTO : KTA_PAYTO });
+    const code = await runKeetaPayRun({
+      planFile: "unused", date: day, now: new Date("2026-11-16T12:00:00Z"), resultsDir, fetchImpl: fetch,
+      hooks: {
+        loadAccount: async () => account,
+        makeReader: () => ({ getBlock: async () => null, onLedger: async () => false, destroy: async () => undefined }),
+        readResult: () => emptyKeetaResult(day, payer),
+        readPlan: () => [
+          entry("https://kta-oracle.top/a", "kta-oracle.top"),
+          entry("https://kta-oracle.top/b", "kta-oracle.top"),
+          entry("https://keespecs.xyz/api/a", "keespecs.xyz"),
+          entry("https://keespecs.xyz/api/b", "keespecs.xyz"),
+        ],
+        readBalance: async () => 1_000_000n,
+        acquireLock: () => () => undefined,
+        statPubMode: () => 0o600,
+        readPubAddress: () => payer,
+        writeResult: (_p, data) => { written = data; },
+        log: () => undefined,
+        error: () => undefined,
+        buyOne: async (e, _d, _date, slot) => {
+          bought.push(e.url);
+          const lost = e.host === "kta-oracle.top" || second;
+          return {
+            row: {
+              at: "2026-11-16T12:00:00Z", chain: "keeta", host: e.host, service: null, url: e.url, requestUrl: e.url, payTo: e.expectedPayTo,
+              expectedPayTo: e.expectedPayTo, outcome: "sent", reason: "sent", detail: null, settled: lost ? null : true, delivered: lost ? null : true,
+              httpStatus: 200, bodyBytes: 5, tx: "bh", sellerTx: null, priceUsdc: "0.001000", slot, key: keetaBudgetKey(day, e.url),
+            },
+            ...(lost ? { unsettled: "block bh not found after 6 tries" } : {}),
+          };
+        },
+      },
+    });
+    if (second) {
+      assert.equal(code, 2);
+      assert.deepEqual(bought, ["https://kta-oracle.top/a", "https://keespecs.xyz/api/a"]);
+      assert.match(written?.runs[0]?.stopped ?? "", /^keeta_tx_not_found:/);
+    } else {
+      assert.equal(code, 0);
+      assert.deepEqual(bought, ["https://kta-oracle.top/a", "https://keespecs.xyz/api/a", "https://keespecs.xyz/api/b"]);
+      assert.equal(written?.runs[0]?.stopped, null);
+      assert.deepEqual(written?.runs[0]?.servedUnsettled, ["kta-oracle.top"]);
+    }
+    rmSync(resultsDir, { recursive: true });
+  }
 });
 
 test("keeta: freeTrial unpaid 200 with empty body is free_response without signing", async () => {

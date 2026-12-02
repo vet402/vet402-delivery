@@ -723,6 +723,9 @@ test("run outcome: only one run since the start, ended, not stopped", () => {
   assert.equal(runOutcome(file([{ startedAt: "2026-10-01T01:17:41.000Z", endedAt: "2026-10-01T01:25:00.000Z", stopped: null }]), since).ok, true);
   assert.match(runOutcome(file([{ startedAt: "2026-10-01T01:17:41.000Z", endedAt: "2026-10-01T01:25:00.000Z", stopped: "chain_spend_exceeds_ledger" }]), since).line, /stopped: chain_spend_exceeds_ledger/);
   assert.match(runOutcome(file([{ startedAt: "2026-10-01T01:17:41.000Z", endedAt: null, stopped: null }]), since).line, /no end/);
+  const unsettled = runOutcome({ ...file([]), runs: [{ startedAt: "2026-10-01T01:17:41.000Z", endedAt: "2026-10-01T01:25:00.000Z", perPayTo: 1, stopped: null, servedUnsettled: ["kta-oracle.top"] }] }, since);
+  assert.equal(unsettled.ok, true);
+  assert.match(unsettled.line, /served without settlement: kta-oracle\.top$/);
   assert.match(runOutcome(file([{ startedAt: "2026-10-01T00:10:00.000Z", endedAt: "2026-10-01T00:20:00.000Z", stopped: null }]), since).line, /found 0/);
 });
 
