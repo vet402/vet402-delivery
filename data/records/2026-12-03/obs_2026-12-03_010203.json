@@ -1,0 +1,119 @@
+{
+  "type": "x402-observation",
+  "version": 0,
+  "id": "obs_2026-12-03_010203",
+  "observer": {
+    "id": "did:web:vet402.com#obs-key-2026-09",
+    "address": "0x6232335B5264f7aa62a51f8ACc4676D22511Ff3C",
+    "sequence": 10203
+  },
+  "issuedAt": 1796352415,
+  "verdict": {
+    "code": "DELIVERED",
+    "reason": "Payment settled; HTTP 200, non-empty body.",
+    "recheck": null,
+    "checks": {
+      "paymentSettled": true,
+      "httpStatus": 200,
+      "bodyNonEmpty": true,
+      "declaredFormatMatched": null,
+      "sellerReceiptValid": null,
+      "responseHashMatchesSeller": null
+    }
+  },
+  "resourceUrl": "https://mpp.orthogonal.com/serper/autocomplete",
+  "payment": {
+    "network": "eip155:4217",
+    "scheme": "mpp-charge",
+    "transaction": "0x1c607ddb6fd4e7bbea92b846c74f8b13548bd824db5e9924adef862b1cf837ce",
+    "payer": "0x9B59aBF3dc92E7f60A6eeB7c1dEDC6dEB0bB4E51",
+    "payTo": "0x1563CdE0042d17F53b23d91Fd9B73ACE9Da26a09",
+    "asset": "0x20c000000000000000000000b9537d11c60e8b50",
+    "amount": "2000",
+    "decimals": 6,
+    "assetSymbol": "USDC.e",
+    "settledAt": null
+  },
+  "request": {
+    "method": null,
+    "url_hash": "0xb7b86a24debe5245b16b00c5b4cb0ac501524d95b58e906e3ca831ecb7ebba58",
+    "params_hash": null,
+    "params_salted": false,
+    "ts": "2026-12-03T01:35:43.504Z"
+  },
+  "response": {
+    "status": 200,
+    "responseHash": null,
+    "responseHashAlg": null,
+    "responseHashEncoding": null,
+    "responseHashNote": "hash not recorded (the daily remeasure run does not hash the response)",
+    "contentType": null,
+    "bytes": 460,
+    "receivedAt": null,
+    "latencyMs": null
+  },
+  "offer": null,
+  "sellerReceipt": null,
+  "scope": {
+    "proves": [
+      "observer-signed-at-time",
+      "payment-on-chain",
+      "response-status-at-time",
+      "existed-by-anchor-time"
+    ],
+    "doesNotProve": [
+      "content-correctness",
+      "seller-trustworthiness",
+      "seller-availability-now",
+      "refund-entitlement"
+    ],
+    "vantage": "Seen from vet402's network only.",
+    "text": "Proves vet402 paid and what HTTP status came back at this time. Does not prove the content is correct."
+  },
+  "notRecorded": [
+    "request.method",
+    "request.ts: the time recorded is when the spend was reserved, just before the paid request",
+    "response.contentType",
+    "response.receivedAt",
+    "response.latencyMs",
+    "payment.settledAt",
+    "declared output format (not checked in this run)",
+    "request.params_hash: request body not recorded",
+    "response.responseHash: hash not recorded (the daily remeasure run does not hash the response)"
+  ],
+  "source": {
+    "dataset": "remeasure-tempo-2026-12-03",
+    "row": "rows[5]"
+  },
+  "contact": "https://vet402.com/",
+  "anchor": {
+    "status": "anchored",
+    "day": "2026-12-03",
+    "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+    "tx": "33pgjgmi3WpxUAgKypjE8o6rMvrqrE6znqGYBvcRMAj7WCTkMc12aBiGobEthrw2yH7K74q7jS8UzWCGDC8KFPeS",
+    "root": "0x2fe19e46eabc95758d4b83f3d97e8d3f8343a9c6b701bf92a1d05ab4f806c4e1",
+    "leafIndex": 71,
+    "proof": [
+      "0x3932d553fd25c5d2ab83add0a051d2aab5ff02225a705533609ff59b7a9c7ae9",
+      "0x116acd552b532475622144df032663ac2c05368a27a7ab16713ffd724bfa65f2",
+      "0xd5d2ac5e0f4d9e36b96a14d21347ab74e96e245bed569b9278e23f237f960c23",
+      "0xfda9934131c1455af5414cd0bb6e68c4975ac0976698d8db65fe3346738bc391",
+      "0x35cf70dac7bb3a1891c442ea4e71a56477245f9adb8450c78b614c9016318b17",
+      "0x0fd6e2a5ff689478a052b56479a4711a12aabd40444e9eaa3e20fe839e6db7e8",
+      "0x396975967158a80fae285752966c57fe48fd2f6f4c92a5ee8655a3126b0ff5a2",
+      "0x7e2dd085c28e6af597708a61e9023df803f465998a6eca929ecb64158194c581"
+    ],
+    "count": 150,
+    "sequenceRange": [
+      10132,
+      10281
+    ],
+    "observerAddress": "0x6232335B5264f7aa62a51f8ACc4676D22511Ff3C",
+    "anchoredAt": "2026-12-04T02:50:58.000Z"
+  },
+  "corrections": [],
+  "signature": {
+    "format": "eip712",
+    "signature": "0xf726f0a7477dfcba625c4fa15ea7361fc128e74fb3fc7376dc011e8380067796252f5db143db657250c5693abea781adfff7a67ca1e7bc17a9161eb5c0e64a441c"
+  }
+}

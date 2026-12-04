@@ -1,0 +1,114 @@
+{
+  "type": "x402-observation",
+  "version": 0,
+  "id": "obs_2026-12-03_010281",
+  "observer": {
+    "id": "did:web:vet402.com#obs-key-2026-09",
+    "address": "0x6232335B5264f7aa62a51f8ACc4676D22511Ff3C",
+    "sequence": 10281
+  },
+  "issuedAt": 1796352415,
+  "verdict": {
+    "code": "DELIVERED",
+    "reason": "Payment settled; HTTP 200, non-empty body.",
+    "recheck": null,
+    "checks": {
+      "paymentSettled": true,
+      "httpStatus": 200,
+      "bodyNonEmpty": true,
+      "declaredFormatMatched": null,
+      "sellerReceiptValid": null,
+      "responseHashMatchesSeller": null
+    }
+  },
+  "resourceUrl": "https://brasil-dados-api.onrender.com/cambio",
+  "payment": {
+    "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+    "scheme": "x402-exact",
+    "transaction": "zjBQVEbgD3HDVMx6fXRSJaVK3Pz5smP12yUPXu8U4TkDriDztvJCDMz3upR4wNy5EbvBGCgBr9oS1NXbSewwGto",
+    "payer": "9VaAPD1CPE4i8pquaRwE7LvZXMmvGdgffD4Q8xJgaQRu",
+    "payTo": "yUdt7ThMbP5mvtLtURiwK3wgnhexuFtbKC9LEgb1Q8e",
+    "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+    "amount": "2000",
+    "decimals": 6,
+    "assetSymbol": "USDC",
+    "settledAt": null
+  },
+  "request": {
+    "method": "GET",
+    "url_hash": "0x9a78dba0043ae7c24e5043b56ccc7387e550d2ffdbf9c40e2406024d3cba94b4",
+    "params_hash": "0xb9a7cdc1e68113288f49cc4bda30689de2588df8e1716b52a9bbf945b36073ca",
+    "params_salted": true,
+    "ts": "2026-12-03T13:38:39.868Z"
+  },
+  "response": {
+    "status": 200,
+    "responseHash": null,
+    "responseHashAlg": null,
+    "responseHashEncoding": null,
+    "responseHashNote": "hash not recorded (the daily remeasure run does not hash the response)",
+    "contentType": null,
+    "bytes": null,
+    "receivedAt": null,
+    "latencyMs": null
+  },
+  "offer": null,
+  "sellerReceipt": null,
+  "scope": {
+    "proves": [
+      "observer-signed-at-time",
+      "payment-on-chain",
+      "response-status-at-time",
+      "existed-by-anchor-time"
+    ],
+    "doesNotProve": [
+      "content-correctness",
+      "seller-trustworthiness",
+      "seller-availability-now",
+      "refund-entitlement"
+    ],
+    "vantage": "Seen from vet402's network only.",
+    "text": "Proves vet402 paid and what HTTP status came back at this time. Does not prove the content is correct."
+  },
+  "notRecorded": [
+    "request.ts: the time recorded is when the spend was reserved, just before the paid request",
+    "response.contentType",
+    "response.bytes",
+    "response.receivedAt",
+    "response.latencyMs",
+    "payment.settledAt",
+    "declared output format (not checked in this run)",
+    "response.responseHash: hash not recorded (the daily remeasure run does not hash the response)"
+  ],
+  "source": {
+    "dataset": "remeasure-solana-2026-12-03",
+    "row": "rows[281]"
+  },
+  "contact": "https://vet402.com/",
+  "anchor": {
+    "status": "anchored",
+    "day": "2026-12-03",
+    "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+    "tx": "33pgjgmi3WpxUAgKypjE8o6rMvrqrE6znqGYBvcRMAj7WCTkMc12aBiGobEthrw2yH7K74q7jS8UzWCGDC8KFPeS",
+    "root": "0x2fe19e46eabc95758d4b83f3d97e8d3f8343a9c6b701bf92a1d05ab4f806c4e1",
+    "leafIndex": 149,
+    "proof": [
+      "0x0ef81dcf9270d16ccc94ca9142c53f67ca9be0bd1ed3f9c355ceddc4f71f149a",
+      "0xf2df75241cbdb7458960e82dd2099fbdd720a7cde3d00f03b5b1049ceec6bc6d",
+      "0x63327a7fc27e3789c1ce28b320a419aff427bb845e505f9100ed2e166cb92b0c",
+      "0x94c786c7e20e742fed8a63f212d34f065c508aad36560d28ca6bc475b8fec26f"
+    ],
+    "count": 150,
+    "sequenceRange": [
+      10132,
+      10281
+    ],
+    "observerAddress": "0x6232335B5264f7aa62a51f8ACc4676D22511Ff3C",
+    "anchoredAt": "2026-12-04T02:50:58.000Z"
+  },
+  "corrections": [],
+  "signature": {
+    "format": "eip712",
+    "signature": "0x92ccd07bed1f02145fa98ad04dea87d33c2a9e48d87dd4ffadc381220a8072a56ca880f39a5134ce5826b933fb841aa5b1c4acdd2d80f984ea628c6d8481b7081c"
+  }
+}
