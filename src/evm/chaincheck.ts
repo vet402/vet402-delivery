@@ -262,6 +262,33 @@ const AUTH_USED = parseAbiItem("event AuthorizationUsed(address indexed authoriz
 
 type LogClient = Pick<PublicClient, "getBlockNumber" | "getBlock" | "getLogs">;
 
+/** A public RPC that says it is rate limiting (mainnet.base.org: -32011 "request limit reached"; others: 429). */
+function isRateLimited(e: unknown): boolean {
+  const o = e as { code?: unknown; details?: unknown; message?: unknown; status?: unknown; cause?: { code?: unknown; message?: unknown } };
+  if (o?.code === -32011 || o?.cause?.code === -32011 || o?.code === -32005 || o?.status === 429) return true;
+  return /request limit reached|rate limit|too many requests|\b429\b/i.test(`${o?.details ?? ""} ${o?.message ?? ""} ${o?.cause?.message ?? ""}`);
+}
+
+export interface RateLimitOptions {
+  sleep?: (ms: number) => Promise<void>;
+}
+
+/**
+ * Asks again after a rate limit answer: waits 2, 4, 8 and 16 seconds, 5 tries in all (2026-12-04: the base-compare
+ * chain check stopped every morning on mainnet.base.org's limit). Any other error comes out at once.
+ */
+export async function withRateLimitRetry<T>(fn: () => Promise<T>, opts: RateLimitOptions = {}): Promise<T> {
+  const sleep = opts.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+  for (let i = 0; ; i++) {
+    try {
+      return await fn();
+    } catch (e) {
+      if (i >= 4 || !isRateLimited(e)) throw e;
+      await sleep(2000 * 2 ** i);
+    }
+  }
+}
+
 async function firstBlockAtOrAfter(tsSec: bigint, head: bigint, tsOf: (b: bigint) => Promise<bigint>): Promise<bigint> {
   let a = 0n;
   let b = head;
@@ -279,17 +306,18 @@ async function firstBlockAtOrAfter(tsSec: bigint, head: bigint, tsOf: (b: bigint
  * Every transaction in [fromMs, toMs] that moved the chain's token out of `payer`, with the payer's
  * AuthorizationUsed nonces in it. Read-only (eth_getLogs, eth_getBlockByNumber).
  */
-export async function readEvmOutflows(c: LogClient, spec: Pick<EvmChainSpec, "asset">, payer: Address, fromMs: number, toMs: number, chunk = 10_000n): Promise<EvmOutTx[]> {
+export async function readEvmOutflows(c: LogClient, spec: Pick<EvmChainSpec, "asset">, payer: Address, fromMs: number, toMs: number, chunk = 10_000n, opts: RateLimitOptions = {}): Promise<EvmOutTx[]> {
+  const ask = <T>(fn: () => Promise<T>) => withRateLimitRetry(fn, opts);
   const ts = new Map<bigint, bigint>();
   const tsOf = async (n: bigint) => {
     let t = ts.get(n);
     if (t === undefined) {
-      t = (await c.getBlock({ blockNumber: n })).timestamp;
+      t = (await ask(() => c.getBlock({ blockNumber: n }))).timestamp;
       ts.set(n, t);
     }
     return t;
   };
-  const head = await c.getBlockNumber();
+  const head = await ask(() => c.getBlockNumber());
   const from = await firstBlockAtOrAfter(BigInt(Math.floor(fromMs / 1000)), head, tsOf);
   const to = (await firstBlockAtOrAfter(BigInt(Math.floor(toMs / 1000)) + 1n, head, tsOf)) - 1n;
   const byTx = new Map<string, EvmOutTx & { block: bigint }>();
@@ -303,10 +331,9 @@ export async function readEvmOutflows(c: LogClient, spec: Pick<EvmChainSpec, "as
   };
   for (let s = from; s <= to; s += chunk) {
     const e = s + chunk - 1n > to ? to : s + chunk - 1n;
-    const [transfers, auths] = await Promise.all([
-      c.getLogs({ address: spec.asset, event: TRANSFER, args: { from: payer }, fromBlock: s, toBlock: e }),
-      c.getLogs({ address: spec.asset, event: AUTH_USED, args: { authorizer: payer }, fromBlock: s, toBlock: e }),
-    ]);
+    // One after the other, not in parallel: half the burst on a rate-limited public RPC.
+    const transfers = await ask(() => c.getLogs({ address: spec.asset, event: TRANSFER, args: { from: payer }, fromBlock: s, toBlock: e }));
+    const auths = await ask(() => c.getLogs({ address: spec.asset, event: AUTH_USED, args: { authorizer: payer }, fromBlock: s, toBlock: e }));
     for (const l of transfers) get(l.transactionHash!, l.blockNumber!).transfers.push({ to: l.args.to!, amount: l.args.value! });
     for (const l of auths) get(l.transactionHash!, l.blockNumber!).nonces.push(l.args.nonce!);
   }

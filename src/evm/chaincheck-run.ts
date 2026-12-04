@@ -22,10 +22,23 @@ export interface LaneCheckOutput {
   failed: boolean;
 }
 
+/**
+ * Base log reads for the chain check (2026-12-04). base-rpc.publicnode.com asks a personal token for old reads, and
+ * mainnet.base.org now refuses every eth_getLogs ("request limit reached", even for 10 blocks), which stopped the
+ * base-compare check every morning since mid November. base.drpc.org serves old Base logs in ranges of up to 100 blocks.
+ */
+export const BASE_LOGS_RPC_DEFAULT = "https://base.drpc.org";
+export const BASE_LOG_CHUNK_DEFAULT = "100";
+
 export function laneRpc(laneId: LaneId): string {
   const spec = EVM_CHAINS[LANES[laneId].chain];
-  // Base: base-rpc.publicnode.com refuses old reads; mainnet.base.org answers them (chains.ts receiptRpc).
-  return process.env[spec.rpcEnv] ?? (spec.key === "base" ? spec.receiptRpc : spec.rpc);
+  return process.env[spec.rpcEnv] ?? (spec.key === "base" ? (process.env.BASE_LOGS_RPC_URL ?? BASE_LOGS_RPC_DEFAULT) : spec.rpc);
+}
+
+/** Blocks per eth_getLogs: the free Base log RPC answers up to 100; others 10,000. EVM_LOG_CHUNK overrides. */
+export function laneLogChunk(laneId: LaneId): bigint {
+  const spec = EVM_CHAINS[LANES[laneId].chain];
+  return BigInt(process.env.EVM_LOG_CHUNK ?? (spec.key === "base" ? BASE_LOG_CHUNK_DEFAULT : "10000"));
 }
 
 export async function checkLaneFiles(laneId: LaneId, payer: Address, dir = "results/evm", nowMs = Date.now()): Promise<LaneCheckOutput> {
@@ -42,7 +55,7 @@ export async function checkLaneFiles(laneId: LaneId, payer: Address, dir = "resu
   // Blocks a few seconds old may not be served by every RPC node yet.
   const readTo = Math.min(range.toMs, nowMs - 30_000);
   // Each run of purchases on its own (readRanges), each in block chunks a public RPC answers (eth_getLogs ranges).
-  const chunk = BigInt(process.env.EVM_LOG_CHUNK ?? (spec.key === "base" ? "2000" : "10000"));
+  const chunk = laneLogChunk(laneId);
   const seen = new Set<string>();
   const txs: Awaited<ReturnType<typeof readEvmOutflows>> = [];
   for (const g of readRanges(rows)) {
