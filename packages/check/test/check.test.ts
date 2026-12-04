@@ -70,7 +70,7 @@ test("known seller with seller-side failures (XONA): counts, failure classes, gr
   assert.equal(r.records.newest[0]?.anchor?.status, "anchored");
   assert.match(r.summary, /4 settled, 0 came back with an answer/);
   assert.match(r.summary, /Grade: measuring/);
-  assert.equal(main.sellerPage, "https://kzmttkc.github.io/vet402-delivery/seller/api.xona-agent.com.html");
+  assert.equal(main.sellerPage, "https://vet402.github.io/vet402-delivery/seller/api.xona-agent.com.html");
 });
 
 test("known seller that delivered: Solana and Base on one page, Algorand on its own page", () => {

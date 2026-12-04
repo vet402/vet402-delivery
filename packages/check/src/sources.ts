@@ -7,15 +7,15 @@
  */
 import { readFileSync } from "node:fs";
 
-export const PUBLIC_SITE_URL = "https://kzmttkc.github.io/vet402-delivery";
-export const PUBLIC_REPO_URL = "https://github.com/kzmttkc/vet402-delivery";
+export const PUBLIC_SITE_URL = "https://vet402.github.io/vet402-delivery";
+export const PUBLIC_REPO_URL = "https://github.com/vet402/vet402-delivery";
 export const RANK_URL = `${PUBLIC_SITE_URL}/rank.json`;
-export const RECORDS_INDEX_URL = "https://raw.githubusercontent.com/kzmttkc/vet402-delivery/main/data/records/index.json";
+export const RECORDS_INDEX_URL = "https://raw.githubusercontent.com/vet402/vet402-delivery/main/data/records/index.json";
 export const RECORDS_BASE_URL = `${PUBLIC_SITE_URL}/records`;
 /** The sellers vet402 has told about their results (an "avoid" verdict needs the seller to be on it). */
-export const NOTIFIED_URL = "https://raw.githubusercontent.com/kzmttkc/vet402-delivery/main/data/records/notified.json";
+export const NOTIFIED_URL = "https://raw.githubusercontent.com/vet402/vet402-delivery/main/data/records/notified.json";
 /** Arbitrum and Robinhood Chain purchases (one per payTo), as their pages show them. */
-export const LANE_URLS = ["arbitrum", "robinhood"].map((l) => `https://raw.githubusercontent.com/kzmttkc/vet402-delivery/main/data/evm/${l}.json`);
+export const LANE_URLS = ["arbitrum", "robinhood"].map((l) => `https://raw.githubusercontent.com/vet402/vet402-delivery/main/data/evm/${l}.json`);
 
 export type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
 
