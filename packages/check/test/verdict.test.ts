@@ -497,7 +497,7 @@ test("verdict on every page's data: Tempo, Base, Algorand, Arbitrum, and a resul
 
   const arb = await body(get(q("https://api.nativebtc.org/v1/mempool/stream-ticket")));
   assert.equal(arb.verdict, "unknown", "one purchase on Arbitrum");
-  assert.deepEqual([arb.chains, arb.answered, arb.sellerPage], [["arbitrum"], 1, "https://kzmttkc.github.io/vet402-delivery/arbitrum.html"]);
+  assert.deepEqual([arb.chains, arb.answered, arb.sellerPage], [["arbitrum"], 1, "https://vet402.github.io/vet402-delivery/arbitrum.html"]);
   assert.match(arb.newest?.explorer ?? "", /^https:\/\/arbiscan\.io\/tx\/0x/);
 
   const held = await body(get(q("https://x402.quickintel.io/v1/scan/full")));
