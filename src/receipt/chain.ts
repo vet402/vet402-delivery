@@ -54,8 +54,17 @@ export async function checkEvmPayment(rpc: Rpc, o: Observation): Promise<ChainRe
     : { ok: false, detail: "no Transfer(payer -> payTo, amount) from the asset contract in this transaction" };
 }
 
-export async function checkSolanaPayment(rpc: Rpc, o: Observation): Promise<ChainResult> {
-  const tx = await readTransaction(rpc, o.payment.transaction, o.payment.payer, o.payment.payTo);
+/**
+ * A public RPC can answer null for a finalized transaction (2026-12-05: obs_2026-12-04_010289, finalized at slot
+ * 477196996, read as missing once and the records run halted). A null answer is asked again, four reads in all,
+ * waitMs more before each next one, before the payment counts as not found.
+ */
+export async function checkSolanaPayment(rpc: Rpc, o: Observation, waitMs = 3000): Promise<ChainResult> {
+  let tx = await readTransaction(rpc, o.payment.transaction, o.payment.payer, o.payment.payTo);
+  for (let attempt = 1; !tx.found && attempt < 4; attempt++) {
+    await new Promise((r) => setTimeout(r, waitMs * attempt));
+    tx = await readTransaction(rpc, o.payment.transaction, o.payment.payer, o.payment.payTo);
+  }
   if (!tx.found) return { ok: false, detail: "transaction not found" };
   if (tx.err !== null) return { ok: false, detail: `transaction failed: ${JSON.stringify(tx.err)}` };
   const ok = tx.payToDeltaAtomic === o.payment.amount && tx.payerDeltaAtomic === `-${o.payment.amount}`;
