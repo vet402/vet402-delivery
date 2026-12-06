@@ -1,0 +1,118 @@
+{
+  "type": "x402-observation",
+  "version": 0,
+  "id": "obs_2026-12-05_010433",
+  "observer": {
+    "id": "did:web:vet402.com#obs-key-2026-09",
+    "address": "0x6232335B5264f7aa62a51f8ACc4676D22511Ff3C",
+    "sequence": 10433
+  },
+  "issuedAt": 1796515739,
+  "verdict": {
+    "code": "DELIVERED",
+    "reason": "Payment settled; HTTP 200, non-empty body.",
+    "recheck": null,
+    "checks": {
+      "paymentSettled": true,
+      "httpStatus": 200,
+      "bodyNonEmpty": true,
+      "declaredFormatMatched": null,
+      "sellerReceiptValid": null,
+      "responseHashMatchesSeller": null
+    }
+  },
+  "resourceUrl": "https://pay.edge-agents.ai/v1/services/macro-tr-central-government-debt",
+  "payment": {
+    "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+    "scheme": "x402-exact",
+    "transaction": "3aBwERCvCzeaCoRRGC2dqpTmNqXEdDz8M4jDAoj4zZu8L99on2C5brq9PuEFmaYwBwUtJnuy4PWMXRyw2eYuve65",
+    "payer": "9VaAPD1CPE4i8pquaRwE7LvZXMmvGdgffD4Q8xJgaQRu",
+    "payTo": "2s11RMxZBjoFh8NJvZwA8LUKcaTRx2fHGUSSvQsM7Lib",
+    "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+    "amount": "10000",
+    "decimals": 6,
+    "assetSymbol": "USDC",
+    "settledAt": null
+  },
+  "request": {
+    "method": "GET",
+    "url_hash": "0xe82d00201d7a3b9b3d4303e3383dafbedf49a92fad5d1bf747db597c15716914",
+    "params_hash": "0x3802ddba8676a7f47fe955750e3113faa35e313d5bba1ae447cb71b711b5b1ad",
+    "params_salted": true,
+    "ts": "2026-12-05T01:20:51.930Z"
+  },
+  "response": {
+    "status": 200,
+    "responseHash": null,
+    "responseHashAlg": null,
+    "responseHashEncoding": null,
+    "responseHashNote": "hash not recorded (the daily remeasure run does not hash the response)",
+    "contentType": null,
+    "bytes": null,
+    "receivedAt": null,
+    "latencyMs": null
+  },
+  "offer": null,
+  "sellerReceipt": null,
+  "scope": {
+    "proves": [
+      "observer-signed-at-time",
+      "payment-on-chain",
+      "response-status-at-time",
+      "existed-by-anchor-time"
+    ],
+    "doesNotProve": [
+      "content-correctness",
+      "seller-trustworthiness",
+      "seller-availability-now",
+      "refund-entitlement"
+    ],
+    "vantage": "Seen from vet402's network only.",
+    "text": "Proves vet402 paid and what HTTP status came back at this time. Does not prove the content is correct."
+  },
+  "notRecorded": [
+    "request.ts: the time recorded is when the spend was reserved, just before the paid request",
+    "response.contentType",
+    "response.bytes",
+    "response.receivedAt",
+    "response.latencyMs",
+    "payment.settledAt",
+    "declared output format (not checked in this run)",
+    "response.responseHash: hash not recorded (the daily remeasure run does not hash the response)"
+  ],
+  "source": {
+    "dataset": "remeasure-solana-2026-12-05",
+    "row": "rows[2]"
+  },
+  "contact": "https://vet402.com/",
+  "anchor": {
+    "status": "anchored",
+    "day": "2026-12-05",
+    "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+    "tx": "44e7hKq9ssGAzJCmib5NsULUn28SWZvU2ErmJisNrSK88AEK1HDimCvD6cNE5WP61oibJxRSwYFBDn9oEeszJAsz",
+    "root": "0x878d13149084d82f8d2fc04a3842e7952d9fed446ebec01a6a244c372f68011c",
+    "leafIndex": 1,
+    "proof": [
+      "0x1bdd1d70f5aa3856f0a883133cd13f4fe955970005afca54f30c6db47e60375e",
+      "0x6e92e56ad8f4ef84db77c6f062a54171099986f95f9a7839b185d374a97988b6",
+      "0x66927b74b1e02ddda7470cf1e494d1d75d74dd0730c4d8bffe174176dd2cac77",
+      "0xc2e2d93a2809497f9c23d2418615dc2bca44a27fd751f7e05a863ddba236dff1",
+      "0x7c094335a4a7fda12bc26fe346ffbbc917f9be2af4d5d78d06ea70c996dff429",
+      "0x2f34b4bbf1be482f2cd4c8171699bb519a4f93ad8cf60c3bbbac2686f117fc4c",
+      "0x496686eb82b2393eeff50135886adeb8b9fcbd8527fbbe75aedaa8421f551a91",
+      "0x800ad67d8add86b27747256b84f239f04411bf7097ef4a3fa29eefc9d4094032"
+    ],
+    "count": 150,
+    "sequenceRange": [
+      10432,
+      10581
+    ],
+    "observerAddress": "0x6232335B5264f7aa62a51f8ACc4676D22511Ff3C",
+    "anchoredAt": "2026-12-06T00:13:18.000Z"
+  },
+  "corrections": [],
+  "signature": {
+    "format": "eip712",
+    "signature": "0x4d03c789f40754a5e477fc8f54e380cd4131fe9f9f91ba0d67bb402a4c0c0a7d3ad2a77c72dc2f8e83c9152e0fee58430322d05fd4db8a0e7c0be49adb1669991c"
+  }
+}
