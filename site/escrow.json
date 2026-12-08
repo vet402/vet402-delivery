@@ -1,7 +1,7 @@
 {
   "kind": "vet402-escrow-would-refund",
   "version": 0,
-  "dataDate": "2026-12-07",
+  "dataDate": "2026-12-08",
   "definition": [
     "Counted: a purchase vet402 paid for whose payment settled, where nothing usable came back and the ranking puts the failure on the seller's side (rules settled_not_delivered and paid_not_delivered in src/rank/classify.ts: a 402 again after settling, a 5xx, no answer, another non-2xx that is not a 4xx, or a 2xx with an empty body). It is the same line as the NOT_DELIVERED verdict of the signed records (src/receipt/build.ts). An escrow that releases only on DELIVERED and returns on NOT_DELIVERED would have returned them.",
     "Not counted, shown apart: a settled purchase where the request vet402 sent was wrong (rule paid_then_4xx_vet402_input). That is vet402's mistake, not the seller's.",
@@ -45,15 +45,15 @@
     {
       "chain": "solana",
       "signedRecords": true,
-      "settled": 9552,
-      "delivered": 9180,
+      "settled": 9616,
+      "delivered": 9241,
       "wouldRefund": {
-        "purchases": 270,
-        "amountUsd": "13.537300",
+        "purchases": 272,
+        "amountUsd": "13.638300",
         "priceNotRecorded": 0,
         "byRule": {
           "settled_not_delivered": 9,
-          "paid_not_delivered": 261
+          "paid_not_delivered": 263
         }
       },
       "vet402Input": {
@@ -62,16 +62,16 @@
         "priceNotRecorded": 0
       },
       "cantTell": {
-        "purchases": 102,
-        "amountUsd": "0.980000",
+        "purchases": 103,
+        "amountUsd": "0.990000",
         "priceNotRecorded": 0
       },
       "sellers": 16,
       "toldSellers": [
         {
           "seller": "api.xona-agent.com",
-          "purchases": 125,
-          "amountUsd": "12.500000"
+          "purchases": 126,
+          "amountUsd": "12.600000"
         },
         {
           "seller": "api.syraa.fun",
@@ -84,8 +84,8 @@
     {
       "chain": "tempo",
       "signedRecords": true,
-      "settled": 1320,
-      "delivered": 1097,
+      "settled": 1335,
+      "delivered": 1111,
       "wouldRefund": {
         "purchases": 24,
         "amountUsd": "0.500150",
@@ -101,8 +101,8 @@
         "priceNotRecorded": 0
       },
       "cantTell": {
-        "purchases": 123,
-        "amountUsd": "3.944700",
+        "purchases": 124,
+        "amountUsd": "4.004700",
         "priceNotRecorded": 0
       },
       "sellers": 8,
@@ -139,10 +139,10 @@
     }
   ],
   "totals": {
-    "settled": 10879,
+    "settled": 10958,
     "wouldRefund": {
-      "purchases": 294,
-      "amountUsd": "14.037450",
+      "purchases": 296,
+      "amountUsd": "14.138450",
       "priceNotRecorded": 0
     },
     "vet402Input": {
@@ -151,8 +151,8 @@
       "priceNotRecorded": 0
     },
     "cantTell": {
-      "purchases": 225,
-      "amountUsd": "4.924700",
+      "purchases": 227,
+      "amountUsd": "4.994700",
       "priceNotRecorded": 0
     },
     "sellers": 24,
