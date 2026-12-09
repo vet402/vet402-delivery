@@ -93,7 +93,7 @@ pre.cmd{white-space:pre-wrap;background:var(--card);border:1px solid var(--line)
 </ul>
 <p class="meta">Counted calls are paid calls: purchases whose payment settled, then answered or failed on the seller's side. A seller's 5xx with no settled payment is not a paid call, and with no settled payment the verdict is unknown. Failures that may be vet402's or the facilitator's, or whose cause cannot be told, never count. A payTo vet402 never paid turns pay into unknown. avoid is said only after vet402 has told the seller; until then the verdict is unknown.</p>
 <p class="meta">On Robinhood Chain and Arbitrum, a purchase whose result is held until the seller is told is never used: the verdict comes from the published purchases, and the answer adds <code>heldPurchases</code> and <code>heldNote</code>. A seller with nothing but held purchases is unknown. <a href="https://github.com/kzmttkc/vet402-delivery/blob/main/packages/check/src/verdict.ts" rel="noopener noreferrer nofollow">The rule in code</a></p>
-<p class="meta">As of the 2026-09-30 run, all 63 Arbitrum One sellers are unknown and all 21 Robinhood Chain sellers are unknown: vet402 bought from them in one run, on one day, which is too little to say pay or avoid.</p>
+<p class="meta">As of the 2026-09-30 run, all 63 Arbitrum One sellers are unknown and all 22 Robinhood Chain sellers are unknown: vet402 bought from them in one run, on one day, which is too little to say pay or avoid.</p>
 
 <h2 id="http">HTTP: GET /v1/check</h2>
 <p>Any language, or a browser. Optional <code>chain</code> (solana, tempo, base, algorand, arbitrum, robinhood or a CAIP-2 id) and <code>payTo</code> (the recipient in the 402 you hold). CORS is open.</p>
@@ -132,11 +132,27 @@ pre.cmd{white-space:pre-wrap;background:var(--card);border:1px solid var(--line)
   },
   &quot;sellerPage&quot;: &quot;https://vet402.github.io/vet402-delivery/seller/api.xona-agent.com.html&quot;,
   &quot;records&quot;: {
-    &quot;published&quot;: 125,
+    &quot;published&quot;: 127,
     &quot;byVerdict&quot;: {
-      &quot;NOT_DELIVERED&quot;: 125
+      &quot;NOT_DELIVERED&quot;: 127
     },
     &quot;newest&quot;: [
+      {
+        &quot;id&quot;: &quot;obs_2026-12-08_010981&quot;,
+        &quot;day&quot;: &quot;2026-12-08&quot;,
+        &quot;verdict&quot;: &quot;NOT_DELIVERED&quot;,
+        &quot;json&quot;: &quot;https://vet402.github.io/vet402-delivery/records/obs_2026-12-08_010981.json&quot;,
+        &quot;page&quot;: &quot;https://vet402.github.io/vet402-delivery/records/obs_2026-12-08_010981.html&quot;,
+        &quot;anchorTx&quot;: &quot;i6uR4ojA4wpFRTeKSGEgJQVrgekvExv83A61hBCD1rqiEWmJmwTf6NfQRvTj1FeFYKJBN14StHvsH99b2pZXXxF&quot;
+      },
+      {
+        &quot;id&quot;: &quot;obs_2026-12-08_010901&quot;,
+        &quot;day&quot;: &quot;2026-12-08&quot;,
+        &quot;verdict&quot;: &quot;NOT_DELIVERED&quot;,
+        &quot;json&quot;: &quot;https://vet402.github.io/vet402-delivery/records/obs_2026-12-08_010901.json&quot;,
+        &quot;page&quot;: &quot;https://vet402.github.io/vet402-delivery/records/obs_2026-12-08_010901.html&quot;,
+        &quot;anchorTx&quot;: &quot;i6uR4ojA4wpFRTeKSGEgJQVrgekvExv83A61hBCD1rqiEWmJmwTf6NfQRvTj1FeFYKJBN14StHvsH99b2pZXXxF&quot;
+      },
       {
         &quot;id&quot;: &quot;obs_2026-12-07_010838&quot;,
         &quot;day&quot;: &quot;2026-12-07&quot;,
@@ -160,32 +176,16 @@ pre.cmd{white-space:pre-wrap;background:var(--card);border:1px solid var(--line)
         &quot;json&quot;: &quot;https://vet402.github.io/vet402-delivery/records/obs_2026-12-06_010696.json&quot;,
         &quot;page&quot;: &quot;https://vet402.github.io/vet402-delivery/records/obs_2026-12-06_010696.html&quot;,
         &quot;anchorTx&quot;: &quot;4SYkaVzrkp1m3qgzTpXRquQe3ekbrpNXKSfdgAdyAPT7NYn4XGn97z8YqLg9ZgtaPV9zty6BSU64U4qBqea2F1NX&quot;
-      },
-      {
-        &quot;id&quot;: &quot;obs_2026-12-06_010615&quot;,
-        &quot;day&quot;: &quot;2026-12-06&quot;,
-        &quot;verdict&quot;: &quot;NOT_DELIVERED&quot;,
-        &quot;json&quot;: &quot;https://vet402.github.io/vet402-delivery/records/obs_2026-12-06_010615.json&quot;,
-        &quot;page&quot;: &quot;https://vet402.github.io/vet402-delivery/records/obs_2026-12-06_010615.html&quot;,
-        &quot;anchorTx&quot;: &quot;4SYkaVzrkp1m3qgzTpXRquQe3ekbrpNXKSfdgAdyAPT7NYn4XGn97z8YqLg9ZgtaPV9zty6BSU64U4qBqea2F1NX&quot;
-      },
-      {
-        &quot;id&quot;: &quot;obs_2026-12-05_010549&quot;,
-        &quot;day&quot;: &quot;2026-12-05&quot;,
-        &quot;verdict&quot;: &quot;NOT_DELIVERED&quot;,
-        &quot;json&quot;: &quot;https://vet402.github.io/vet402-delivery/records/obs_2026-12-05_010549.json&quot;,
-        &quot;page&quot;: &quot;https://vet402.github.io/vet402-delivery/records/obs_2026-12-05_010549.html&quot;,
-        &quot;anchorTx&quot;: &quot;44e7hKq9ssGAzJCmib5NsULUn28SWZvU2ErmJisNrSK88AEK1HDimCvD6cNE5WP61oibJxRSwYFBDn9oEeszJAsz&quot;
       }
     ]
   },
   &quot;payToRecorded&quot;: null,
   &quot;asOf&quot;: {
     &quot;rankDate&quot;: &quot;2026-12-08&quot;,
-    &quot;rankGeneratedAt&quot;: &quot;2026-12-08T13:39:22.869Z&quot;,
-    &quot;recordsPublished&quot;: 10405
+    &quot;rankGeneratedAt&quot;: &quot;2026-12-09T00:16:17.014Z&quot;,
+    &quot;recordsPublished&quot;: 10544
   },
-  &quot;summary&quot;: &quot;api.xona-agent.com (Solana, Tempo and Base page): vet402 tried 127 purchases on solana from 2026-09-28 to 2026-12-08; 127 settled, 0 came back with an answer. Failures counted against the seller: paid_not_delivered 127. Not counted against the seller: 0 (vet402 or facilitator 0, cause unknown 0). Grade: D, rank 116. Newest purchase: 2026-12-08T13:32:11.834Z on solana, settled_error_status (HTTP 500), tx 212xwPjziEQsbCkzHDzp9c5yAgyPS8sPmxzewHYqdswQPmQtJXVbonuAHUx7RQeAAPbZ6AGatMPnPpy6MHWpsHbz. Signed records published: 125 (NOT_DELIVERED 125), 125 for this exact URL; newest obs_2026-12-07_010838, its day&#39;s Merkle root is in Solana memo tx 4VMoN9vrnVF4mbkS4geEsdGXcnmkyXsGXiBY7YZDJ5aYgGPtd5FYmjBVZi3FPW8utbgy13atgGZKTU3cLBToGZmK.&quot;,
+  &quot;summary&quot;: &quot;api.xona-agent.com (Solana, Tempo and Base page): vet402 tried 127 purchases on solana from 2026-09-28 to 2026-12-08; 127 settled, 0 came back with an answer. Failures counted against the seller: paid_not_delivered 127. Not counted against the seller: 0 (vet402 or facilitator 0, cause unknown 0). Grade: D, rank 116. Newest purchase: 2026-12-08T13:32:11.834Z on solana, settled_error_status (HTTP 500), tx 212xwPjziEQsbCkzHDzp9c5yAgyPS8sPmxzewHYqdswQPmQtJXVbonuAHUx7RQeAAPbZ6AGatMPnPpy6MHWpsHbz. Signed records published: 127 (NOT_DELIVERED 127), 127 for this exact URL; newest obs_2026-12-08_010981, its day&#39;s Merkle root is in Solana memo tx i6uR4ojA4wpFRTeKSGEgJQVrgekvExv83A61hBCD1rqiEWmJmwTf6NfQRvTj1FeFYKJBN14StHvsH99b2pZXXxF.&quot;,
   &quot;notes&quot;: [],
   &quot;rule&quot;: &quot;pay: the 95% interval of answered / counted is at or above 0.5 (grade C&#39;s line), on 2+ days. avoid: its upper bound is below 0.5 (grade D&#39;s line), on 2+ days. Otherwise unknown. Counted = paid calls: purchases whose payment settled, answered or failed on the seller&#39;s side; a seller&#39;s 5xx with no settled payment, failures on vet402&#39;s or the facilitator&#39;s side, and failures of unknown cause are left out. No settled payment: unknown. avoid is said only after vet402 has told the seller; until then the verdict is unknown.&quot;,
   &quot;method&quot;: &quot;https://vet402.github.io/vet402-delivery/method.html&quot;
