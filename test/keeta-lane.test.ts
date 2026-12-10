@@ -1649,7 +1649,7 @@ function keetaNotFoundDeps(over: {
   };
 }
 
-test("keeta accept #1: 503 with body, unmoved balance, block not found → unsettled, no stop, budget voided", async () => {
+test("keeta accept #1: 503 with body, unmoved balance, block not found → unsettled, no stop, budget commit kept", async () => {
   const dir = mkdtempSync(join(tmpdir(), "keeta-503-"));
   const url = "https://keespecs.xyz/api/desk";
   const key = keetaBudgetKey("2026-12-10", url);
@@ -1659,8 +1659,9 @@ test("keeta accept #1: 503 with body, unmoved balance, block not found → unset
   assert.equal(out.row.httpStatus, 503);
   assert.equal(out.stop, undefined);
   assert.match(out.unsettled ?? "", /not found after/);
-  const again = budget.reserve(20000n, key, 1_000_000n);
-  assert.ok("ok" in again, "5xx unsettled must not leave already_bought on the budget key");
+  assert.equal(budget.runSpentAtomic, 10_000n, "5xx unsettled still counts toward the run cap");
+  const again = budget.reserve(10_000n, key, 1_000_000n);
+  assert.ok("refused" in again && again.refused === "already_bought");
   rmSync(dir, { recursive: true });
 });
 
