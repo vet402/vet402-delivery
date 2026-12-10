@@ -56,10 +56,20 @@ function headerGetter(h: Headers): (n: string) => string | null {
 
 /**
  * stop: the whole Keeta run ends (the money state is not known).
- * unsettled: this seller answered 2xx with a body, named no transaction, vet402's block is not on the ledger and the
- * payer balance did not move. Nothing was paid, so only this seller is left out for the rest of the run.
+ * unsettled: the seller answered 2xx or 5xx with a body, named no transaction, vet402's block is not on the ledger and
+ * the payer balance did not move. Nothing was paid; only this seller is left out for the rest of the run. A 5xx answer
+ * with no settlement also drops the budget commit for that URL (2xx unsettled keeps commit).
  */
 export type BuyKeetaOneResult = { row: KeetaRemeasureRow; stop?: string; unsettled?: string };
+
+function sellerAnsweredWithoutSettlement(status: number | null, bodyBytes: number | null): boolean {
+  if (status === null || (bodyBytes ?? 0) === 0) return false;
+  return (status >= 200 && status < 300) || (status >= 500 && status < 600);
+}
+
+function isServerErrorAnswer(status: number | null): boolean {
+  return status !== null && status >= 500 && status < 600;
+}
 
 async function notFoundEnd(
   deps: KeetaBuyDeps,
@@ -68,7 +78,7 @@ async function notFoundEnd(
   detail: string,
 ): Promise<{ stop: string } | { unsettled: string }> {
   const stop = { stop: `keeta_tx_not_found: ${detail}` };
-  const served = paid.status !== null && paid.status >= 200 && paid.status < 300 && (paid.bodyBytes ?? 0) > 0;
+  const served = sellerAnsweredWithoutSettlement(paid.status, paid.bodyBytes);
   if (!served || paid.sellerTx !== null || balanceBefore === null) return stop;
   let after: bigint | null;
   try {
@@ -321,6 +331,8 @@ export async function buyKeetaOne(entry: KeetaBuyEntry, deps: KeetaBuyDeps, date
   }
   if ("notFound" in verified && verified.notFound) {
     const nfDetail = `${cutDetail(detail, 160) ?? ""} ${verified.detail}`.slice(0, 200);
+    const end = await notFoundEnd(deps, bal, { status: paidStatus, bodyBytes, sellerTx }, verified.detail);
+    if ("unsettled" in end && isServerErrorAnswer(paidStatus)) deps.budget.voidCommittedPurchase(key);
     return {
       row: row(at, entry, key, slot, {
         outcome: "sent",
@@ -334,7 +346,7 @@ export async function buyKeetaOne(entry: KeetaBuyEntry, deps: KeetaBuyDeps, date
         delivered: null,
         tx: blockHash,
       }),
-      ...(await notFoundEnd(deps, bal, { status: paidStatus, bodyBytes, sellerTx }, verified.detail)),
+      ...end,
     };
   }
   const settled = verified.settled === true ? true : verified.settled === false ? false : null;
@@ -548,6 +560,8 @@ async function payFirstFromCatalog(
   }
   if ("notFound" in verified && verified.notFound) {
     const nfDetail = `${cutDetail(detail, 160) ?? ""} ${verified.detail}`.slice(0, 200);
+    const end = await notFoundEnd(deps, bal, { status: paidStatus, bodyBytes, sellerTx }, verified.detail);
+    if ("unsettled" in end && isServerErrorAnswer(paidStatus)) deps.budget.voidCommittedPurchase(key);
     return {
       row: row(at, entry, key, slot, {
         outcome: "sent",
@@ -562,7 +576,7 @@ async function payFirstFromCatalog(
         tx: blockHash,
         sellerTx,
       }),
-      ...(await notFoundEnd(deps, bal, { status: paidStatus, bodyBytes, sellerTx }, verified.detail)),
+      ...end,
     };
   }
 

@@ -72,6 +72,14 @@ export class KeetaBudget extends Budget {
     super.commit(id);
     this.runOpen.delete(id);
   }
+
+  override voidCommittedPurchase(key: string): void {
+    const amount = this.purchaseAmountForKey(key);
+    if (amount === null) return;
+    super.voidCommittedPurchase(key);
+    this.runSpent -= amount;
+    this.runCount -= 1;
+  }
 }
 
 /** Origin + pathname (trailing slash stripped) + search (fragment dropped). One purchase per normalized URL per UTC day. */

@@ -259,6 +259,17 @@ export class Budget {
     this.open.delete(id);
   }
 
+  /** Undo a committed purchase when the seller never settled and the payer balance did not move (5xx unsettled). */
+  voidCommittedPurchase(key: string): void {
+    const i = this.state.purchases.findIndex((p) => p.key === key);
+    if (i < 0) return;
+    const amount = BigInt(this.state.purchases[i]!.amount);
+    this.state.purchases.splice(i, 1);
+    const s = this.spent - amount;
+    this.state.spentAtomic = (s < 0n ? 0n : s).toString();
+    this.persist();
+  }
+
   protected purchaseAmountForKey(key: string): bigint | null {
     const p = this.state.purchases.find((x) => x.key === key);
     if (!p) return null;
