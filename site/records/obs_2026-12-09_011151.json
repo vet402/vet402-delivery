@@ -1,0 +1,116 @@
+{
+  "type": "x402-observation",
+  "version": 0,
+  "id": "obs_2026-12-09_011151",
+  "observer": {
+    "id": "did:web:vet402.com#obs-key-2026-09",
+    "address": "0x6232335B5264f7aa62a51f8ACc4676D22511Ff3C",
+    "sequence": 11151
+  },
+  "issuedAt": 1796861383,
+  "verdict": {
+    "code": "DELIVERED",
+    "reason": "Payment settled; HTTP 200, non-empty body.",
+    "recheck": null,
+    "checks": {
+      "paymentSettled": true,
+      "httpStatus": 200,
+      "bodyNonEmpty": true,
+      "declaredFormatMatched": null,
+      "sellerReceiptValid": null,
+      "responseHashMatchesSeller": null
+    }
+  },
+  "resourceUrl": "https://x402engine.app/api/crypto/price",
+  "payment": {
+    "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+    "scheme": "x402-exact",
+    "transaction": "2cvbN7bBejLqknNd7QYrEozZxPNzPsa5aLoESM2R2Yy7q2BzWUo21aZcJBHZCH8YdgDArRhcs3vafffmcc2E7h4K",
+    "payer": "9VaAPD1CPE4i8pquaRwE7LvZXMmvGdgffD4Q8xJgaQRu",
+    "payTo": "Gzehfseq1k9AcHFSoV7qHmDGQx92nLMw78XXdqVWQQWa",
+    "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+    "amount": "1000",
+    "decimals": 6,
+    "assetSymbol": "USDC",
+    "settledAt": null
+  },
+  "request": {
+    "method": "GET",
+    "url_hash": "0xebaa5e5f4ac1e67b05ae12d9628e950fa1aa9ee7c3b5c6d8d2e1665b3f9f6a7a",
+    "params_hash": "0x990c6a7e6c2282e180341197ffc100b769afb7bacbeb47cffc4fae1da4235b64",
+    "params_salted": true,
+    "ts": "2026-12-09T13:35:59.532Z"
+  },
+  "response": {
+    "status": 200,
+    "responseHash": null,
+    "responseHashAlg": null,
+    "responseHashEncoding": null,
+    "responseHashNote": "hash not recorded (the daily remeasure run does not hash the response)",
+    "contentType": null,
+    "bytes": null,
+    "receivedAt": null,
+    "latencyMs": null
+  },
+  "offer": null,
+  "sellerReceipt": null,
+  "scope": {
+    "proves": [
+      "observer-signed-at-time",
+      "payment-on-chain",
+      "response-status-at-time",
+      "existed-by-anchor-time"
+    ],
+    "doesNotProve": [
+      "content-correctness",
+      "seller-trustworthiness",
+      "seller-availability-now",
+      "refund-entitlement"
+    ],
+    "vantage": "Seen from vet402's network only.",
+    "text": "Proves vet402 paid and what HTTP status came back at this time. Does not prove the content is correct."
+  },
+  "notRecorded": [
+    "request.ts: the time recorded is when the spend was reserved, just before the paid request",
+    "response.contentType",
+    "response.bytes",
+    "response.receivedAt",
+    "response.latencyMs",
+    "payment.settledAt",
+    "declared output format (not checked in this run)",
+    "response.responseHash: hash not recorded (the daily remeasure run does not hash the response)"
+  ],
+  "source": {
+    "dataset": "remeasure-solana-2026-12-09",
+    "row": "rows[267]"
+  },
+  "contact": "https://vet402.com/",
+  "anchor": {
+    "status": "anchored",
+    "day": "2026-12-09",
+    "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+    "tx": "5Bj37bLUzUDGtDrerLC96JtEQfXLDw14D4wubJogLEBvjEJZxEHY4L32pfh2wNxLkk4B6t7UYsEELU2GsVDrjLUS",
+    "root": "0x0ac89a4bd75fe8e3c4eb3b6836a15aa5596f46ddac5ec8f953f2e7a4560418ec",
+    "leafIndex": 137,
+    "proof": [
+      "0xbcc67e9b38fffb0ccd7c7c3821a816e601f19dc8655a6761438e2417132b873b",
+      "0x59f59de644ae1d86a5962f96681421b4b55a4d296665ff1299d491a2037b8bc9",
+      "0xef6405ff515741a600e61160a2a76fdcb480704076757d46081cb446213ec0cb",
+      "0xd37f13b4edb5a3284f74f8f54c6a2fe7d1bdddc5aa283c7bbae82cc64ebd3f51",
+      "0x1842c26bf2ae40a5a894244b16310c04cedf97917682cc2798b2631e90ace9eb",
+      "0x4529bee5c97bdd555b81a7640da73f9759a765fd36de50aa5f99af76df0657f0"
+    ],
+    "count": 145,
+    "sequenceRange": [
+      11014,
+      11158
+    ],
+    "observerAddress": "0x6232335B5264f7aa62a51f8ACc4676D22511Ff3C",
+    "anchoredAt": "2026-12-10T00:13:08.000Z"
+  },
+  "corrections": [],
+  "signature": {
+    "format": "eip712",
+    "signature": "0xcdb8c537beda91622506438adf032cb028b72016da20b9b88c7f572f21e21ba734ce607a5fd0a3b033c6175cc8656a37aee21fb22fa2551da9c00b588e628f681c"
+  }
+}
