@@ -1563,7 +1563,8 @@ for (const [name, c] of Object.entries({
   "the seller names a transaction": { sellerTx: "AB12" },
 } as Record<string, { balances?: (bigint | null | "throw")[]; status?: number; body?: string; sellerTx?: string }>)) {
   for (const path of ["402", "pay-first"] as const) {
-    test(`keeta: ledger notFound still stops the run when ${name} (${path})`, async () => {
+    const haltsRun = name !== "the paid answer is a 500";
+    test(`keeta: ledger notFound ${haltsRun ? "stops the run" : "is unsettled without stopping the run"} when ${name} (${path})`, async () => {
       const balances = [...(c.balances ?? [1_000_000n, 1_000_000n])];
       const kta = path === "pay-first";
       const deps: KeetaBuyDeps = {
@@ -1665,6 +1666,202 @@ test("keeta accept #1: 503 with body, unmoved balance, block not found → unset
   rmSync(dir, { recursive: true });
 });
 
+function ledgerGoodBlock(payer: string, payTo: string, amount: string, blockHash: string): KeetaLedgerReader {
+  return {
+    async getBlock(h) {
+      if (h !== blockHash) return null;
+      return {
+        account: payer,
+        network: "0x5382",
+        hash: blockHash,
+        operations: [{ type: "SEND", to: payTo, amount, token: KEETA_USDC }],
+      };
+    },
+    onLedger: async () => true,
+    destroy: async () => undefined,
+  };
+}
+
+test("keeta: runKeetaPayRun rechecks unsettled rows at end; a late ledger settle halts with late settlement after unsettled", async () => {
+  const day = "2026-12-11";
+  const account = KeetaNet.lib.Account.fromSeed(Buffer.alloc(32, 44).toString("hex"), 0);
+  const payer = account.publicKeyString.toString();
+  const resultsDir = mkdtempSync(join(tmpdir(), "keeta-late-settle-"));
+  let written: KeetaResultFile | undefined;
+  const code = await runKeetaPayRun({
+    planFile: "unused",
+    date: day,
+    now: new Date(`${day}T12:00:00Z`),
+    resultsDir,
+    fetchImpl: fetch,
+    hooks: {
+      loadAccount: async () => account,
+      makeReader: () => ledgerGoodBlock(payer, PAYTO, "10000", "bh_late"),
+      readResult: () => emptyKeetaResult(day, payer),
+      readPlan: () => [{ url: "https://keespecs.xyz/api/desk", host: "keespecs.xyz", expectedPayTo: PAYTO }],
+      readBalance: (() => {
+        let n = 0;
+        return async () => (n++ === 0 ? 1_000_000n : 990_000n);
+      })(),
+      acquireLock: () => () => undefined,
+      statPubMode: () => 0o600,
+      readPubAddress: () => payer,
+      writeResult: (_p, data) => {
+        written = data;
+      },
+      log: () => undefined,
+      error: () => undefined,
+      buyOne: async (e, _d, d, slot) => ({
+        row: {
+          at: `${day}T12:00:00Z`,
+          chain: "keeta",
+          host: e.host,
+          service: null,
+          url: e.url,
+          requestUrl: e.url,
+          payTo: PAYTO,
+          expectedPayTo: PAYTO,
+          outcome: "sent",
+          reason: "sent",
+          detail: "503",
+          settled: null,
+          delivered: null,
+          httpStatus: 503,
+          bodyBytes: 10,
+          tx: "bh_late",
+          sellerTx: null,
+          priceUsdc: "0.010000",
+          slot,
+          key: keetaBudgetKey(d, e.url),
+        },
+        unsettled: "block bh_late not found after 6 tries",
+      }),
+    },
+  });
+  assert.equal(code, 2);
+  assert.match(written?.runs[0]?.stopped ?? "", /^late settlement after unsettled:/);
+  assert.equal(written?.rows[0]?.settled, true);
+  assert.equal(written?.runs[0]?.servedUnsettled, undefined);
+  rmSync(resultsDir, { recursive: true });
+});
+
+test("keeta: runKeetaPayRun leaves unsettled rows unsettled when the end recheck still finds no block", async () => {
+  const day = "2026-12-11";
+  const account = KeetaNet.lib.Account.fromSeed(Buffer.alloc(32, 45).toString("hex"), 0);
+  const payer = account.publicKeyString.toString();
+  const resultsDir = mkdtempSync(join(tmpdir(), "keeta-late-miss-"));
+  let written: KeetaResultFile | undefined;
+  const code = await runKeetaPayRun({
+    planFile: "unused",
+    date: day,
+    now: new Date(`${day}T12:00:00Z`),
+    resultsDir,
+    fetchImpl: fetch,
+    hooks: {
+      loadAccount: async () => account,
+      makeReader: () => ({ getBlock: async () => null, onLedger: async () => false, destroy: async () => undefined }),
+      readResult: () => emptyKeetaResult(day, payer),
+      readPlan: () => [{ url: "https://keespecs.xyz/api/desk", host: "keespecs.xyz", expectedPayTo: PAYTO }],
+      readBalance: async () => 1_000_000n,
+      acquireLock: () => () => undefined,
+      statPubMode: () => 0o600,
+      readPubAddress: () => payer,
+      writeResult: (_p, data) => {
+        written = data;
+      },
+      log: () => undefined,
+      error: () => undefined,
+      buyOne: async (e, _d, d, slot) => ({
+        row: {
+          at: `${day}T12:00:00Z`,
+          chain: "keeta",
+          host: e.host,
+          service: null,
+          url: e.url,
+          requestUrl: e.url,
+          payTo: PAYTO,
+          expectedPayTo: PAYTO,
+          outcome: "sent",
+          reason: "sent",
+          detail: "503",
+          settled: null,
+          delivered: null,
+          httpStatus: 503,
+          bodyBytes: 10,
+          tx: "bh_miss",
+          sellerTx: null,
+          priceUsdc: "0.010000",
+          slot,
+          key: keetaBudgetKey(d, e.url),
+        },
+        unsettled: "block bh_miss not found after 6 tries",
+      }),
+    },
+  });
+  assert.equal(code, 0);
+  assert.equal(written?.runs[0]?.stopped, null);
+  assert.deepEqual(written?.runs[0]?.servedUnsettled, ["keespecs.xyz"]);
+  assert.equal(written?.rows[0]?.settled, null);
+  rmSync(resultsDir, { recursive: true });
+});
+
+test("keeta: runKeetaPayRun halts when the balance drop does not match settled purchases in the run", async () => {
+  const day = "2026-12-11";
+  const account = KeetaNet.lib.Account.fromSeed(Buffer.alloc(32, 46).toString("hex"), 0);
+  const payer = account.publicKeyString.toString();
+  const resultsDir = mkdtempSync(join(tmpdir(), "keeta-bal-mis-"));
+  let written: KeetaResultFile | undefined;
+  const code = await runKeetaPayRun({
+    planFile: "unused",
+    date: day,
+    now: new Date(`${day}T12:00:00Z`),
+    resultsDir,
+    fetchImpl: fetch,
+    hooks: {
+      loadAccount: async () => account,
+      makeReader: () => ({ getBlock: async () => null, onLedger: async () => false, destroy: async () => undefined }),
+      readResult: () => emptyKeetaResult(day, payer),
+      readPlan: () => [{ url: "https://keespecs.xyz/api/pulse", host: "keespecs.xyz", expectedPayTo: PAYTO }],
+      readBalance: async () => 1_000_000n,
+      acquireLock: () => () => undefined,
+      statPubMode: () => 0o600,
+      readPubAddress: () => payer,
+      writeResult: (_p, data) => {
+        written = data;
+      },
+      log: () => undefined,
+      error: () => undefined,
+      buyOne: async (e, _d, d, slot) => ({
+        row: {
+          at: `${day}T12:00:00Z`,
+          chain: "keeta",
+          host: e.host,
+          service: null,
+          url: e.url,
+          requestUrl: e.url,
+          payTo: PAYTO,
+          expectedPayTo: PAYTO,
+          outcome: "sent",
+          reason: "sent",
+          detail: null,
+          settled: true,
+          delivered: true,
+          httpStatus: 200,
+          bodyBytes: 5,
+          tx: "bh_ok",
+          sellerTx: null,
+          priceUsdc: "0.010000",
+          slot,
+          key: keetaBudgetKey(d, e.url),
+        },
+      }),
+    },
+  });
+  assert.equal(code, 2);
+  assert.match(written?.runs[0]?.stopped ?? "", /^keeta_balance_mismatch:/);
+  rmSync(resultsDir, { recursive: true });
+});
+
 test("keeta accept #7: same seller consecutive 5xx unsettled skips the rest of that seller in the run", async () => {
   const day = "2026-12-10";
   const account = KeetaNet.lib.Account.fromSeed(Buffer.alloc(32, 24).toString("hex"), 0);
@@ -1687,7 +1884,10 @@ test("keeta accept #7: same seller consecutive 5xx unsettled skips the rest of t
         { url: "https://keespecs.xyz/api/pulse", host: "keespecs.xyz", expectedPayTo: PAYTO },
         { url: "https://kta-oracle.top/after", host: "kta-oracle.top", expectedPayTo: KTA_PAYTO },
       ],
-      readBalance: async () => 1_000_000n,
+      readBalance: (() => {
+        let n = 0;
+        return async () => (n++ === 0 ? 1_000_000n : 999_000n);
+      })(),
       acquireLock: () => () => undefined,
       statPubMode: () => 0o600,
       readPubAddress: () => payer,
@@ -1767,7 +1967,12 @@ test("keeta: runKeetaPayRun leaves out an unsettled seller and goes on; a second
           entry("https://keespecs.xyz/api/a", "keespecs.xyz"),
           entry("https://keespecs.xyz/api/b", "keespecs.xyz"),
         ],
-        readBalance: async () => 1_000_000n,
+        readBalance: second
+          ? async () => 1_000_000n
+          : (() => {
+              let n = 0;
+              return async () => (n++ === 0 ? 1_000_000n : 998_000n);
+            })(),
         acquireLock: () => () => undefined,
         statPubMode: () => 0o600,
         readPubAddress: () => payer,

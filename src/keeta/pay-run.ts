@@ -28,6 +28,7 @@ import {
 } from "./constants.js";
 import { publicKeetaReader, readKeetaUsdcBalance, withKeetaTimeout, type KeetaLedgerReader } from "./ledger.js";
 import { accountToSigner, loadKeetaAccount, makeKeetaCreatePayment } from "./sign.js";
+import { closeKeetaRunAfterPurchases, isKeetaRunHaltStop } from "./run-end.js";
 import { writeJsonAtomic } from "../remeasure/results.js";
 import type { ClientKeetaSigner } from "@x402/keeta";
 
@@ -138,6 +139,8 @@ export async function runKeetaPayRun(opts: {
         now: () => opts.now,
         sleep,
       };
+      const firstNewRowIndex = rows.length;
+      let runStartBalance = bal;
       try {
         const sellerRunCount = new Map<string, number>();
         const unsettledHosts = new Set<string>();
@@ -178,14 +181,7 @@ export async function runKeetaPayRun(opts: {
           rows.push(out.row);
           if (out.stop) {
             stopped = out.stop;
-            if (
-              stopped.startsWith("keeta_tx_not_found:") ||
-              stopped.startsWith("keeta_tx_mismatch:") ||
-              stopped.startsWith("keeta_ledger_unreadable:") ||
-              stopped.startsWith("keeta_sign_timeout:")
-            ) {
-              exitCode = 2;
-            }
+            if (isKeetaRunHaltStop(stopped)) exitCode = 2;
             break;
           }
           if (out.unsettled) {
@@ -213,11 +209,38 @@ export async function runKeetaPayRun(opts: {
         stopped = (e as Error).message;
         exitCode = exitCode || 1;
       }
+      let servedUnsettled = unsettled;
+      if (reader && firstNewRowIndex < rows.length) {
+        const closed = await closeKeetaRunAfterPurchases({
+          rows,
+          firstNewRowIndex,
+          payer,
+          reader,
+          sleep,
+          readBalance: async () => h.readBalance(payer, KEETA_USDC),
+          runStartBalance,
+        });
+        rows = closed.rows;
+        servedUnsettled = closed.servedUnsettled;
+        if (closed.stopped) {
+          stopped = closed.stopped;
+          if (isKeetaRunHaltStop(stopped)) exitCode = 2;
+        }
+      }
       result = {
         ...result,
         payer,
         rows,
-        runs: [...result.runs, { startedAt, endedAt: new Date().toISOString(), perPayTo: 1, stopped, ...(unsettled.length ? { servedUnsettled: unsettled } : {}) }],
+        runs: [
+          ...result.runs,
+          {
+            startedAt,
+            endedAt: new Date().toISOString(),
+            perPayTo: 1,
+            stopped,
+            ...(servedUnsettled.length ? { servedUnsettled } : {}),
+          },
+        ],
       };
       h.writeResult(resultPath, result);
       const sent = rows.filter((r) => r.outcome === "sent").length;
