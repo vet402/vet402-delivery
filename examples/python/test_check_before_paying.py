@@ -53,7 +53,7 @@ class Mock(BaseHTTPRequestHandler):
             "pay": "vet402 paid this seller 12 times over 5 days; 12 of 12 paid calls answered.",
             "unknown": "vet402 has no record of this seller.",
         }[verdict]
-        body = {"verdict": verdict, "why": why, "url": url, "sellerPage": "https://kzmttkc.github.io/vet402-delivery/seller/x.html" if verdict == "avoid" else None}
+        body = {"verdict": verdict, "why": why, "url": url, "sellerPage": "https://vet402.github.io/vet402-delivery/seller/x.html" if verdict == "avoid" else None}
         return self.reply(200, body)
 
     def reply(self, status, body):

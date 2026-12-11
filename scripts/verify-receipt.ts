@@ -4,7 +4,7 @@
  *   npx tsx scripts/verify-receipt.ts <record.json | https URL> [--signer 0x...] [--did <did.json path or https URL>] [--index <path|url>] [--offline]
  *
  * A published record can be checked straight from the site:
- *   npx tsx scripts/verify-receipt.ts https://kzmttkc.github.io/vet402-delivery/records/<id>.json
+ *   npx tsx scripts/verify-receipt.ts https://vet402.github.io/vet402-delivery/records/<id>.json
  *
  * Checks: shape (JSON Schema), vet402's EIP-712 signature, that the verdict follows from the recorded
  * checks, Merkle inclusion in the day's root, and (unless --offline) the payment on chain and, once the

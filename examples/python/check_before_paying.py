@@ -31,7 +31,7 @@ code requested, before the client signs anything:
     except PaymentError as e:
         print(e)   # on avoid, the payment was never created
 
-The full spec of the answer: https://kzmttkc.github.io/vet402-delivery/use.html#http
+The full spec of the answer: https://vet402.github.io/vet402-delivery/use.html#http
 """
 
 from __future__ import annotations

@@ -10,7 +10,7 @@ import type { LoadedRecords } from "./publish.js";
 import { siteNav } from "../rank/html.js";
 
 /** Where GitHub Pages serves the site. */
-export const PUBLIC_SITE_URL = "https://kzmttkc.github.io/vet402-delivery";
+export const PUBLIC_SITE_URL = "https://vet402.github.io/vet402-delivery";
 const PUBLIC_REPO_URL = "https://github.com/kzmttkc/vet402-delivery";
 export const OBSERVER_KEYS_URL = `${PUBLIC_REPO_URL}/blob/main/src/receipt/observers.ts`;
 

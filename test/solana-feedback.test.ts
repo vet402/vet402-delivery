@@ -313,7 +313,7 @@ test("run: every gate passes -> one write; the ledger names it before the transa
   const items = await plan(d);
   assert.equal(items.length, 1);
   assert.deepEqual(items[0]!.item.refusals, []);
-  assert.equal(items[0]!.item.args!.feedbackUri, "https://kzmttkc.github.io/vet402-delivery/records/obs_2026-09-29_000210.json");
+  assert.equal(items[0]!.item.args!.feedbackUri, "https://vet402.github.io/vet402-delivery/records/obs_2026-09-29_000210.json");
   assert.equal(items[0]!.item.args!.endpoint, "https://seller.example/api"); // no query string on chain
   const r = await send(d, items);
   assert.equal(r[0]!.sent, true);

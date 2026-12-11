@@ -184,7 +184,7 @@ function setup(nSellers: number) {
     ps.push(...purchases(n, addr(n), true));
   }
   const published = { index: {}, notified: {}, records: recs } as unknown as LoadedRecords;
-  const texts = new Map(recs.map((r) => [`https://kzmttkc.github.io/vet402-delivery/records/${r.entry.id}.json`, r.text]));
+  const texts = new Map(recs.map((r) => [`https://vet402.github.io/vet402-delivery/records/${r.entry.id}.json`, r.text]));
   const w: World = { index, lastIndex: new Map(), sim: { ok: true, revertReason: null, gas: 2_100_000n, maxFeePerGas: 720_000_000n, l1Fee: 0n, costAtMax: 1815n, costNow: 1269n, feeBalance: 16_000_000n, blockNumber: 1n } };
   const events: string[] = [];
   const signedMaxFee = { v: 720_000_000n };
@@ -219,7 +219,7 @@ test("plan: a clean seller is writable with the record URL and keccak256 of its 
   const { d, recs } = setup(1);
   const [x] = await plan(d);
   assert.equal(x!.item.status, "writable", x!.item.refusals.join("; "));
-  assert.equal(x!.item.args!.feedbackURI, `https://kzmttkc.github.io/vet402-delivery/records/${recs[0]!.entry.id}.json`);
+  assert.equal(x!.item.args!.feedbackURI, `https://vet402.github.io/vet402-delivery/records/${recs[0]!.entry.id}.json`);
   assert.equal(x!.item.args!.feedbackHash, keccak256(stringToBytes(recs[0]!.text)));
   assert.equal(x!.item.args!.endpoint, "https://s1.example/api");
   assert.deepEqual([x!.item.args!.value, x!.item.args!.tag1, x!.item.args!.tag2], ["1", "x402-delivery", "delivered"]);
