@@ -68,6 +68,36 @@ export function uncheckedPurchases(rows: readonly (ChainBuyRecord & { lane?: str
   return rows.filter((r) => r.outcome === "sent" && !r.materialLost && r.settledOnChain !== true && (!r.chainCheck || r.chainCheck.result === "pending")).map((r) => `${r.lane ?? ""} ${r.resource}`);
 }
 
+/**
+ * Open chain-check items among the rows this paying run sent. Older pending, ambiguous, or unmatched
+ * rows are left out, so a later week is not failed by them (scripts/evm-chaincheck.ts still reads the
+ * whole lane). An unmatched transfer counts only when its time is inside a window of a row sent now.
+ * no_transfer is already decided and is not in this result.
+ */
+export function unresolvedThisRun(
+  summary: Pick<EvmCheckSummary, "pending" | "ambiguous" | "unmatched"> | null,
+  sentThisRun: readonly (Pick<ChainBuyRecord, "agentId" | "at" | "resource" | "authorization"> & { lane?: string })[],
+): { pending: string[]; ambiguous: string[]; unmatched: string[] } {
+  if (!summary) return { pending: [], ambiguous: [], unmatched: [] };
+  const keys = new Set(sentThisRun.map((r) => recordKey(r)));
+  const windows = sentThisRun.map(settleWindow);
+  return {
+    pending: summary.pending.filter((k) => keys.has(k)),
+    ambiguous: summary.ambiguous.filter((k) => keys.has(k)),
+    unmatched: summary.unmatched
+      .filter((u) => {
+        const t = Date.parse(u.time);
+        return Number.isFinite(t) && windows.some((w) => w.fromMs <= t && t < w.toMs);
+      })
+      .map((u) => u.tx),
+  };
+}
+
+/** 3 when this run's chain check is still open. 0 when it is not, including when only older rows are open. */
+export function payChainExit(u: { pending: readonly string[]; ambiguous: readonly string[]; unmatched: readonly string[] }): 0 | 3 {
+  return u.pending.length > 0 || u.ambiguous.length > 0 || u.unmatched.length > 0 ? 3 : 0;
+}
+
 /** [from, to) in ms during which this purchase's authorization could have settled. */
 export function settleWindow(r: Pick<ChainBuyRecord, "at" | "authorization">): { fromMs: number; toMs: number } {
   const fromMs = Math.floor(Date.parse(r.at) / 1000) * 1000;

@@ -18,7 +18,7 @@ export interface LaneCheckOutput {
   transfersOut: number;
   tally: Record<string, number>;
   summary: EvmCheckSummary | null;
-  /** Unmatched transfers, ambiguous or pending purchases: a human looks (exit code 1). */
+  /** Whole lane: unmatched transfers, ambiguous or pending purchases. scripts/evm-chaincheck.ts exits 3 on this. A paying run does not: it uses unresolvedThisRun. */
   failed: boolean;
 }
 

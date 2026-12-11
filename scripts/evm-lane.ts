@@ -26,6 +26,8 @@
  * (src/evm/run-dir.ts: ~/vet402-solana/results/evm unless VET402_EVM_RESULTS_DIR is set): <lane>-purchases.jsonl,
  * <lane>-paid-run.json (--hosts: robinhood-hosts-paid-run.json) and the lanes' ledgers. --pay stops first when a lane's ledger holds fewer purchases than its
  * records sent (exit 5), or when a line of the records does not parse (exit 4).
+ * A chain check that throws exits 2. Rows this run sent that are still pending or ambiguous, or an unmatched
+ * transfer inside their windows, exit 3. Older open rows do not. A payment that throws still ends as before.
  * Options: --catalogs <dir> reads catalog_cdp.json / catalog_dexter.json / catalog_payai.json instead of fetching.
  */
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -57,6 +59,7 @@ import { DEXTER_DISCOVERY, STOCK_SELLER, confirmLive, groupByPayTo, laneEntries,
 import { HOSTS_RUN, LEGACY_HOST_RUN_DATE, POLYGON_LEGACY_HOST_RUN_DATE, RunBudget, acquireHostRunLock, confirmLiveHosts, groupByHost, hostRunFiles, hostRunLedgerProblem, keepPlanned, laneCountCapForHostRun, pickHostEntries, type HostRunKind, type PlanRow } from "../src/evm/lane-hosts.js";
 import { classifyRecord, predictFacilitator } from "../src/evm/settle-cause.js";
 import { checkLaneFiles } from "../src/evm/chaincheck-run.js";
+import { payChainExit, unresolvedThisRun } from "../src/evm/chaincheck.js";
 import { lastPaidByListing, type LastPaid } from "../src/evm/lane-input.js";
 import { loadLaneRecordsChecked, payStopForUnreadableLines } from "../src/evm/lane-records.js";
 import { laneLedgerPath, ledgerBehindRecords, overrideLedgerProblem, payResultsDir, payResultsDirProblem } from "../src/evm/run-dir.js";
@@ -621,15 +624,18 @@ if (laneArg === "polygon") {
 }
 
 // ---- the chain check: whether each purchase settled is read from the chain, not from the seller's header ----
+// Exit 3 is only for rows this run sent that are still open. Exit 2 is the check throwing. Older open rows
+// stay with scripts/evm-chaincheck.ts and do not fail this pay. A thrown check is not replaced by a later lane's 3.
 if (pay) {
   for (const r of results) {
     try {
       const c = await checkLaneFiles(r.lane, payer, resultsDir);
-      console.error(`[chain check] ${r.lane}: ${JSON.stringify(c.tally)}${c.failed ? " (unmatched, ambiguous or pending: run scripts/evm-chaincheck.ts again after the windows close)" : ""}`);
-      if (c.failed) process.exitCode = 1;
+      const code = payChainExit(unresolvedThisRun(c.summary, r.records.filter((x) => x.outcome === "sent")));
+      console.error(`[chain check] ${r.lane}: ${JSON.stringify(c.tally)}${code === 3 ? " (this run: chain check pending)" : ""}`);
+      if (code === 3 && process.exitCode !== 2) process.exitCode = 3;
     } catch (err) {
       console.error(`[chain check] ${r.lane} failed: ${(err as Error).message}`);
-      process.exitCode = 1;
+      process.exitCode = 2;
     }
   }
 }
