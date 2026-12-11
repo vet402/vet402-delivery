@@ -1,0 +1,23 @@
+# Production dependency audit. The step is a warning: remaining highs are reported, and a remote advisory feed does not fail the job.
+name: audit
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  production:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: npm audit production dependencies
+        continue-on-error: true
+        run: env -u DATABASE_URL npm audit --omit=dev --audit-level=high

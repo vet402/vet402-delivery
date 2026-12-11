@@ -4,8 +4,8 @@ Before an AI agent pays for an API, vet402 has already bought it with its own mo
 
 On Solana, Tempo and Base since 2026-09-28 (UTC). The current counts (purchases, sellers, payments settled, answers that came back, and payments that settled with nothing usable back) are at the top of the site's first page and in `site/rank.json`: the `groups[]` entry with `id` `main`, its `totals` (the top-level `totals` include Algorand).
 
-- **See the results:** https://kzmttkc.github.io/vet402-delivery/ (Solana, Tempo and Base first; Algorand on its own page)
-- **Check one record yourself, no account and no payment:** from a clone of this repository, `npx tsx scripts/verify-receipt.ts https://kzmttkc.github.io/vet402-delivery/records/obs_2026-09-28_000001.json`
+- **See the results:** https://vet402.github.io/vet402-delivery/ (Solana, Tempo and Base first; Algorand on its own page)
+- **Check one record yourself, no account and no payment:** from a clone of this repository, `npx tsx scripts/verify-receipt.ts https://vet402.github.io/vet402-delivery/records/obs_2026-09-28_000001.json`
 - **Look a seller up before paying, in one line (CLI, MCP server, x402 fetch hook):** see [Try it in 60 seconds](#try-it-in-60-seconds) and `packages/check/`
 - **Use it in an agent, between "search" and "pay":** `skills/vet402-check/`
 
@@ -100,7 +100,7 @@ npm run first-buyer -- --init-ledger                  # once, before the very fi
 
 Each purchase can become a record signed by vet402's observation key (listed in `src/receipt/observers.ts`; it is not a payment key and holds no funds). A record holds the payment tx, the HTTP status that came back and salted hashes of the request. It never holds the response body. All records of one UTC day form one Merkle root, and that root is written once into a Solana memo.
 
-What is published (`data/records/`, served at https://kzmttkc.github.io/vet402-delivery/records/):
+What is published (`data/records/`, served at https://vet402.github.io/vet402-delivery/records/):
 - DELIVERED records are published.
 - NOT_DELIVERED, MISMATCH and UNCLEAR records name a seller next to a failure. They are published only after vet402 has told that seller, and only for the sellers listed in `data/records/notified.json`. A seller is the ranking's seller: the host, or `host#service` when one host fronts several services that each pay their own recipient. An entry matches only that exact seller, so listing a bare host never publishes the failures of another service behind the same host. On 2026-09-30 it listed one seller, `api.xona-agent.com`, told in issue xona-labs/creative-ai-agent#1, and that seller's 3 NOT_DELIVERED records of 2026-09-28 and 2026-09-29 were published the same day. On 2026-10-01 `api.syraa.fun` was told by email (to the developer contact in its docs), and its 5 NOT_DELIVERED records of 2026-09-28 to 2026-09-30 were published the same day. The counts per day are in `data/records/index.json`. The daily root still covers them, so no record can be added or dropped later without changing the root.
 - `scripts/build-site.ts` stops if `data/records/` holds a record this policy does not allow, a record that does not verify, or a file that `data/records/index.json` does not list.
@@ -108,7 +108,7 @@ What is published (`data/records/`, served at https://kzmttkc.github.io/vet402-d
 Check a published record, with no account and no payment:
 
 ```bash
-npx tsx scripts/verify-receipt.ts https://kzmttkc.github.io/vet402-delivery/records/obs_2026-09-28_000001.json
+npx tsx scripts/verify-receipt.ts https://vet402.github.io/vet402-delivery/records/obs_2026-09-28_000001.json
 ```
 
 It checks the signer against vet402's key, the signature, that the verdict follows from the recorded checks, the Merkle proof and the payment on chain. Change any signed field, even by one character, and it fails.
@@ -367,7 +367,7 @@ The 8004-solana registry (program `8oo4dC4JvBLwy5tGgiH3WwK4B9PWxL9Z4XjA2jzkQMbQ`
 
 - Who: a seller whose agent's Core asset is owned by the payTo vet402 paid. When that payTo owns several agents, nothing is written until an operator names one (`--pin host=asset`); I do that only when the seller has said which agent sells the endpoint.
 - What: one outcome that every settled purchase agrees on, over at least 2 UTC days. Paid and not delivered: value 0, no score, tags `x402-delivery` / `paid-not-delivered`. Delivered: value 1, no score, tags `x402-delivery` / `delivered`. Mixed results are not written.
-- Proof: `feedback_uri` is the published delivery record of the purchase (`https://kzmttkc.github.io/vet402-delivery/records/<id>.json`, 76 bytes, limit 250) and `feedback_file_hash` is the sha256 of its bytes, the same sha256 as in `data/records/index.json`. A record that is not published cannot be used, so a NOT_DELIVERED result is written only after its seller is in `data/records/notified.json`.
+- Proof: `feedback_uri` is the published delivery record of the purchase. A reader opens the file at `https://vet402.github.io/vet402-delivery/records/<id>.json`. The writer (`recordUri` in `src/solana-feedback/plan.ts`) still builds the URI it stores from `PUBLIC_SITE_URL` in `src/receipt/site.ts`. For an id of the form `obs_YYYY-MM-DD_NNNNNN`, that stored URI is 76 bytes (limit 250). The reader URL above is one byte shorter, because that Pages host is one byte shorter. `feedback_file_hash` is the sha256 of the file bytes, the same sha256 as in `data/records/index.json`. A record that is not published cannot be used, so a NOT_DELIVERED result is written only after its seller is in `data/records/notified.json`.
 - Before a write, all of these must hold, read at that moment: the purchase tx is finalized, signed by the writing wallet and moves the same USDC amount from it to the payTo; the record is public and its bytes match the hash; the Core asset owner is the payTo; this wallet has no feedback for the agent on chain (both address histories are read to the end) or in `results/solana-feedback-ledger.json`; a fresh simulation passes; the fee is at most 10,000 lamports.
 - The transaction holds one `give_feedback` instruction and nothing else (checked after compiling). The ATOM engine accounts are left out, so the program records the feedback without the ATOM score update. At most 2 writes per run; each is in the ledger before it is sent.
 
@@ -422,7 +422,7 @@ One wallet (0x9B59…4E51) pays on Base, Arbitrum One and Robinhood Chain, so th
 
 I (Sen) started vet402 on 2026-07-13. Before this repository, vet402 already had:
 - the main product at https://vet402.com (purchase lanes on Base, Solana, Tempo, Arc and XRPL);
-- an Algorand version for Algorand's Global x402 Challenge: https://github.com/kzmttkc/vet402-algorand (its census data is read here as input to the ranking);
+- an Algorand version for Algorand's Global x402 Challenge: https://github.com/vet402/vet402-algorand (its census data is read here as input to the ranking);
 - entries at ETHGlobal ETHOnline 2026 and ETHGlobal Tokyo 2026 (their submitted code is not part of this repository).
 
 The code in this repository was written from 2026-09-28 onward, with one exception: the delivery verdict rules in `src/verdict.ts` and the failure groups in `src/classify.ts` are ported from vet402-algorand (each file says so in its header), so that the chains are judged the same way. Those two files are prior work, not part of this entry. Data from earlier purchases is used as input and is labelled with its date.
