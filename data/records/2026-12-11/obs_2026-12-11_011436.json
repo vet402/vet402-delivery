@@ -1,0 +1,115 @@
+{
+  "type": "x402-observation",
+  "version": 0,
+  "id": "obs_2026-12-11_011436",
+  "observer": {
+    "id": "did:web:vet402.com#obs-key-2026-09",
+    "address": "0x6232335B5264f7aa62a51f8ACc4676D22511Ff3C",
+    "sequence": 11436
+  },
+  "issuedAt": 1797034079,
+  "verdict": {
+    "code": "DELIVERED",
+    "reason": "Payment settled; HTTP 200, non-empty body.",
+    "recheck": null,
+    "checks": {
+      "paymentSettled": true,
+      "httpStatus": 200,
+      "bodyNonEmpty": true,
+      "declaredFormatMatched": null,
+      "sellerReceiptValid": null,
+      "responseHashMatchesSeller": null
+    }
+  },
+  "resourceUrl": "https://api.carbon-cashmere.de/v1/btc-derivatives/coinbase-messages",
+  "payment": {
+    "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+    "scheme": "x402-exact",
+    "transaction": "5q4oPjkFHAJFi5MuW9qr2ztHTT5XtL4v9jKDsfXsZjVy8PAjC6GdesWFGDA4kozEPUXpeXG5zMgcG2yGy2qFRqQk",
+    "payer": "9VaAPD1CPE4i8pquaRwE7LvZXMmvGdgffD4Q8xJgaQRu",
+    "payTo": "GgS891nMiEETjBEFw1QQxVcAqsRV34mDYpxh24TrpCiD",
+    "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+    "amount": "20000",
+    "decimals": 6,
+    "assetSymbol": "USDC",
+    "settledAt": null
+  },
+  "request": {
+    "method": "GET",
+    "url_hash": "0xc3540c6b5f53813a6ded65d1fccb6f8ae7c863754413ee9f097836862e92fa27",
+    "params_hash": "0xcf4450ddeefc20eca4fe5a2393cc6d4a4e278d78d3692ed4d56724e843b321b2",
+    "params_salted": true,
+    "ts": "2026-12-11T13:35:23.039Z"
+  },
+  "response": {
+    "status": 200,
+    "responseHash": null,
+    "responseHashAlg": null,
+    "responseHashEncoding": null,
+    "responseHashNote": "hash not recorded (the daily remeasure run does not hash the response)",
+    "contentType": null,
+    "bytes": null,
+    "receivedAt": null,
+    "latencyMs": null
+  },
+  "offer": null,
+  "sellerReceipt": null,
+  "scope": {
+    "proves": [
+      "observer-signed-at-time",
+      "payment-on-chain",
+      "response-status-at-time",
+      "existed-by-anchor-time"
+    ],
+    "doesNotProve": [
+      "content-correctness",
+      "seller-trustworthiness",
+      "seller-availability-now",
+      "refund-entitlement"
+    ],
+    "vantage": "Seen from vet402's network only.",
+    "text": "Proves vet402 paid and what HTTP status came back at this time. Does not prove the content is correct."
+  },
+  "notRecorded": [
+    "request.ts: the time recorded is when the spend was reserved, just before the paid request",
+    "response.contentType",
+    "response.bytes",
+    "response.receivedAt",
+    "response.latencyMs",
+    "payment.settledAt",
+    "declared output format (not checked in this run)",
+    "response.responseHash: hash not recorded (the daily remeasure run does not hash the response)"
+  ],
+  "source": {
+    "dataset": "remeasure-solana-2026-12-11",
+    "row": "rows[265]"
+  },
+  "contact": "https://vet402.com/",
+  "anchor": {
+    "status": "anchored",
+    "day": "2026-12-11",
+    "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+    "tx": "c6HdiQ36Dk1tMSaAV7GtaF7TsB5c7tULJFrtzRhvcjUf37thgU6vN1txFS9LVRj2avX8WmXgg7GwRjLzfNQvZjf",
+    "root": "0xe801e94e5990cd11b7d980d15e3063c588b6e8eeed4409f43dcb5f516b01c6fb",
+    "leafIndex": 134,
+    "proof": [
+      "0x349025542aa14b138ee3f81a340db566a4e146cba11a7e042264b9be1416c06c",
+      "0x1cc54b95355389719a37c8957681b15c470e1961e844288b7250a4f22bbf4009",
+      "0x3ee791f078a7c963fa7632526c4e77be932b47fd0c5872fe48a0874b8b1d21c2",
+      "0xfa483c144ac637fd225cb1a8b0c0baebfdaffcef0fc742eea7ce4b13a6a7ec51",
+      "0x9de3c1d7b75d6ec3060c98ba3c3dbb2ee3d6d038480c303e965d0063456c087b"
+    ],
+    "count": 144,
+    "sequenceRange": [
+      11302,
+      11445
+    ],
+    "observerAddress": "0x6232335B5264f7aa62a51f8ACc4676D22511Ff3C",
+    "anchoredAt": "2026-12-12T00:11:06.000Z"
+  },
+  "corrections": [],
+  "signature": {
+    "format": "eip712",
+    "signature": "0x80f803f4c0aac72ab9004d8cd045a4e20d72d72e1fbcc898afa1eb78d1f0588d78e7d44f1ea9d7b93564ce51b21342ed6f4b18a4d5c9d1ec5385d3926b2548131b"
+  }
+}
