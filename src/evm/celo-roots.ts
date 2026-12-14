@@ -21,6 +21,28 @@ export const CELO_REGISTRY: Address = getAddress("0x3050Ae4C0D77Eb27C64f4Cc5dd1B
 export const CELO_DEPLOY_BLOCK = 80_301_788n;
 export const CELO_DEPLOY_TX: Hex = "0x09334ea83c010c08e9e2f452a5daba91104b31395d2cc69fe7d28054d927468a";
 
+/** USDC on Celo mainnet (Circle): has contract code on chain; every Celo purchase transfer goes to this token. */
+export const CELO_USDC: Address = getAddress("0xcebA9300f2b948710d2653dD7B07f33A8B32118C");
+
+/**
+ * Wrong label written as `asset` in every leaf of the weeks ending 2026-11-01 … 2026-12-13.
+ * No contract lives at this address on Celo. It was only ever a label in the leaf (never used to pick rows),
+ * and those roots are already recorded on chain, so those weeks keep it to stay reproducible.
+ */
+export const CELO_ASSET_MISLABEL: Address = getAddress("0xcebA9300b2Ee9482aC3Ed268AEB685A8f46a2923");
+
+/** First week (Sunday, UTC) whose leaves carry CELO_USDC. Weeks ending before this keep CELO_ASSET_MISLABEL. */
+export const CELO_ASSET_FIXED_FROM_WEEK = "2026-12-20";
+
+/** Pure. The `asset` label for leaves of the week ending `sunday` (2026-12-13 and earlier: mislabel; 2026-12-20 on: CELO_USDC). */
+export function celoAssetForWeek(sunday: string): Address {
+  assertWeekSunday(sunday);
+  return sunday < CELO_ASSET_FIXED_FROM_WEEK ? CELO_ASSET_MISLABEL : CELO_USDC;
+}
+
+export const CELO_ASSET_CORRECTION =
+  "Correction (2026-12-14): in the weeks ending 2026-11-01 through 2026-12-13, every leaf's asset reads 0xcebA9300b2Ee9482aC3Ed268AEB685A8f46a2923, which is a wrong label: no contract exists at that address on Celo. The payments themselves were made in Celo USDC, 0xcebA9300f2b948710d2653dD7B07f33A8B32118C; where a leaf has a settlementTx, that Celo transaction shows the transfer on this token. Those roots are already recorded on chain, so their leaves are kept as written and the roots still verify. Leaves from the week ending 2026-12-20 onward carry 0xcebA9300f2b948710d2653dD7B07f33A8B32118C.";
+
 export const CELO_CHAIN = {
   label: "Celo",
   caip2: CELO_CAIP2,
@@ -29,8 +51,8 @@ export const CELO_CHAIN = {
   rpcEnv: "CELO_RPC_URL",
   explorerTx: "https://celoscan.io/tx/",
   explorerAddress: "https://celoscan.io/address/",
-  /** USDC on Celo (Circle). */
-  asset: getAddress("0xcebA9300b2Ee9482aC3Ed268AEB685A8f46a2923"),
+  /** USDC on Celo (Circle). Leaves take their label from celoAssetForWeek, not from here. */
+  asset: CELO_USDC,
   nativeSymbol: "CELO",
   anchorMaxGas: 150_000n,
   /** ~10× a forno record() quote at ~242 gwei (gas × 1.25 × maxFeePerGas). */
@@ -173,8 +195,15 @@ export function rowInRoot(row: CeloExportRow): boolean {
   return row.network === CELO_CAIP2 && /^\d+$/.test(row.spent_units) && BigInt(row.spent_units) > 0n;
 }
 
-/** Pure. Rebuild the public leaf of one export row (facts only). */
-export function publicLeafFromExport(row: CeloExportRow, salt: string): CeloPublicLeaf {
+/** The Sunday (UTC) of the week that holds `attemptedAt`, parsed the same way as inWeek. */
+export function weekOfAttempt(attemptedAt: string): string {
+  const t = Date.parse(attemptedAt.endsWith("Z") || attemptedAt.includes("+") ? attemptedAt : `${attemptedAt}Z`);
+  if (!Number.isFinite(t)) throw new Error(`bad timestamp ${attemptedAt}`);
+  return weekSundayOf(new Date(t).toISOString());
+}
+
+/** Pure. Rebuild the public leaf of one export row (facts only). `week` fixes the asset label (celoAssetForWeek). */
+export function publicLeafFromExport(row: CeloExportRow, salt: string, week: string = weekOfAttempt(row.attempted_at)): CeloPublicLeaf {
   if (!/^0x[0-9a-f]{64}$/.test(salt)) throw new Error("salt must be 0x + 64 lowercase hex");
   const http = /^\d+$/.test(row.http_status_paid) ? Number(row.http_status_paid) : null;
   return {
@@ -188,7 +217,7 @@ export function publicLeafFromExport(row: CeloExportRow, salt: string): CeloPubl
     resource: resourceFromExport(row),
     payer: EXPECTED_ADDRESS,
     payTo: null,
-    asset: CELO_CHAIN.asset,
+    asset: celoAssetForWeek(week),
     amountAtomic: amountFromExport(row),
     chainCheck: chainCheckFromExport(row),
     settlementTx: row.tx_hash?.trim() ? row.tx_hash.trim() : null,
@@ -224,7 +253,7 @@ export function weekRootFromRows(
   const leaves = picked.map((row) => {
     const salt = saltFromCeloExport(row);
     salts[row.purchase_id] = salt;
-    return publicLeafFromExport(row, salt);
+    return publicLeafFromExport(row, salt, sunday);
   });
   const digests = leaves.map(recordDigest);
   const tree = buildTree(digests);
@@ -244,7 +273,7 @@ export function weekRootFromRows(
 }
 
 export const CELO_LEAF_FROM_EXPORT =
-  "Each leaf is a vet402-evm-purchase record from one export row: salt = 0x + sha256(utf8 \"vet402/celo-weekly/v0/eip155:42220/\" + purchase_id) as lowercase hex; network eip155:42220 and spent_units > 0; attempted_at, purchase_id, resource_key, request_query, request_body, spent_units, confirmed_units, tx_hash, http_status_paid, l2_reading; amountAtomic is confirmed_units when that is a positive integer, otherwise null; payer is vet402's EVM wallet; payTo is null (not in the export); asset is Celo USDC; responseBytes and bodyHash are null. Rows are sorted by attempted_at then purchase_id. Week = UTC Monday 00:00 through Sunday 24:00; record(day, root, n) uses day = that Sunday's dayNumber.";
+  "Each leaf is a vet402-evm-purchase record from one export row: salt = 0x + sha256(utf8 \"vet402/celo-weekly/v0/eip155:42220/\" + purchase_id) as lowercase hex; network eip155:42220 and spent_units > 0; attempted_at, purchase_id, resource_key, request_query, request_body, spent_units, confirmed_units, tx_hash, http_status_paid, l2_reading; amountAtomic is confirmed_units when that is a positive integer, otherwise null; payer is vet402's EVM wallet; payTo is null (not in the export); asset is Celo USDC 0xcebA9300f2b948710d2653dD7B07f33A8B32118C from the week ending 2026-12-20 (weeks ending 2026-11-01 through 2026-12-13 carry 0xcebA9300b2Ee9482aC3Ed268AEB685A8f46a2923; see correction); responseBytes and bodyHash are null. Rows are sorted by attempted_at then purchase_id. Week = UTC Monday 00:00 through Sunday 24:00; record(day, root, n) uses day = that Sunday's dayNumber.";
 
 export const CELO_ROOTS_POLICY =
   "A leaf holds facts only, taken from the public observatory export; no verdict is in the root. Every purchase in the week is published with its record and proof.";
@@ -277,6 +306,7 @@ export interface CeloRootsFile {
   contract: { address: Address; writer: Address; deployTx: Hex | null };
   leafRule: string;
   policy: string;
+  correction: string;
   days: CeloRootsDay[];
 }
 
@@ -329,6 +359,7 @@ export function buildCeloRootsFile(sent: CeloSentWeek[], deployTx: Hex | null): 
     contract: { address: CELO_REGISTRY, writer: CELO_CHAIN.writer, deployTx },
     leafRule: `${LEAF_RULE} ${CELO_LEAF_FROM_EXPORT}`,
     policy: CELO_ROOTS_POLICY,
+    correction: CELO_ASSET_CORRECTION,
     days,
   };
 }
@@ -344,6 +375,8 @@ export function celoRootsFileProblems(f: CeloRootsFile): string[] {
   for (const d of f.days) {
     if (!HEX32.test(d.root) || !HEX32.test(d.tx) || d.dayNumber !== dayNumber(d.day)) errors.push(`${d.day}: root, tx or dayNumber`);
     if (d.leaves.length !== d.n || d.published !== d.n) errors.push(`${d.day}: leaf count`);
+    const asset = DAY.test(d.day) && utcDow(`${d.day}T00:00:00Z`) === 0 ? celoAssetForWeek(d.day) : null;
+    if (asset && d.leaves.some((l) => String(l.record.asset).toLowerCase() !== asset.toLowerCase())) errors.push(`${d.day}: leaf asset is not ${asset}`);
     for (const l of d.leaves) {
       if (recordDigest(l.record) !== l.digest || !verifyInclusion(l.digest, l.proof, d.root)) errors.push(`${d.day} #${l.leafIndex}: does not prove into the root`);
     }
