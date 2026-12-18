@@ -624,22 +624,19 @@ keeta_lane() {
     keeta_halt "keeta-lane (--pay) ran over ${klimit}s and was stopped (pid ${KEETA_LIMITED_LAST_PID:-?})"
     return 0
   fi
-  local out
+  local out kverdict kvc kvnotice
   out="$(daily_steps run-outcome "$RMDIR/keeta-$UTC_DAY.json" --since "$start")"
   local orc=$?
   log "keeta outcome: $out"
-  if [ $rc -eq 0 ] && [ $orc -eq 5 ]; then
-    notice "keeta reached the month cap: $out"
+  kverdict="$(run "keeta lane verdict" keeta_limited "$TSX" scripts/keeta-lane.ts --lane-verdict --result "$RMDIR/keeta-$UTC_DAY.json" --since "$start" --pay-rc "$rc")"
+  kvc=$?
+  kvnotice="$(printf '%s\n' "$kverdict" | /usr/bin/sed -n 's/^NOTICE: //p' | head -1)"
+  [ -n "$kvnotice" ] && notice "$kvnotice"
+  if [ $kvc -eq 0 ]; then
     return 0
   fi
-  if [ $rc -ne 0 ] || [ $orc -ne 0 ]; then
-    log "keeta --pay exit $rc: $out"
-    keeta_halt "keeta --pay exit $rc: $out"
-    return 0
-  fi
-  case "$out" in
-    *"served without settlement"*) notice "keeta: $out" ;;
-  esac
+  log "keeta lane verdict: $(printf '%s\n' "$kverdict" | /usr/bin/sed -n 's/^HALT: //p' | head -1) (run-outcome exit $orc, pay exit $rc)"
+  keeta_halt "keeta --pay exit $rc: $(printf '%s\n' "$kverdict" | /usr/bin/sed -n 's/^HALT: //p' | head -1; printf '%s\n' "$out" | head -1)"
   return 0
 }
 
