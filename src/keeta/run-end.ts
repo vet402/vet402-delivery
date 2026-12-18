@@ -1,23 +1,70 @@
 /**
  * End-of-run ledger recheck for purchases marked unsettled during the run, and balance vs settled tally.
  */
-import { toAtomic } from "../daily/steps.js";
-import type { KeetaRemeasureRow } from "./buy.js";
+import { isMonthCapStop, toAtomic } from "../daily/steps.js";
+import type { KeetaRemeasureRow, KeetaResultFile } from "./buy.js";
 import { KEETA_USDC } from "./constants.js";
 import { KEETA_VERIFY_TRIES, KEETA_VERIFY_WAIT_MS, verifyKeetaPayment, type KeetaLedgerReader } from "./ledger.js";
 
 export const LATE_SETTLEMENT_PREFIX = "late settlement after unsettled";
 
+export const KEETA_TX_NOT_FOUND_PREFIX = "keeta_tx_not_found:";
+
+export function isKeetaTxNotFoundStop(stopped: string | null | undefined): boolean {
+  return typeof stopped === "string" && stopped.startsWith(KEETA_TX_NOT_FOUND_PREFIX);
+}
+
+/** Loss or unknown money state: halt the lane. Zero-loss keeta_tx_not_found is not a halt (scripts/daily/run.sh). */
 export function isKeetaRunHaltStop(stopped: string | null | undefined): boolean {
   if (!stopped) return false;
+  if (isKeetaTxNotFoundStop(stopped)) return false;
   return (
-    stopped.startsWith("keeta_tx_not_found:") ||
     stopped.startsWith("keeta_tx_mismatch:") ||
     stopped.startsWith("keeta_ledger_unreadable:") ||
     stopped.startsWith("keeta_sign_timeout:") ||
     stopped.startsWith(LATE_SETTLEMENT_PREFIX) ||
     stopped.startsWith("keeta_balance_mismatch:")
   );
+}
+
+/** run.sh keeta_lane: whether to write HALT-keeta after --pay (scripts/daily/run.sh). */
+export function keetaLaneAfterPay(opts: {
+  payExitCode: number;
+  result: KeetaResultFile;
+  since: string;
+}): { halt: boolean; notice: string | null; detail: string } {
+  const runs = (opts.result.runs ?? []).filter((r) => r.startedAt >= opts.since);
+  if (runs.length !== 1) {
+    return { halt: true, notice: null, detail: `expected one run started at or after ${opts.since}, found ${runs.length}` };
+  }
+  const r = runs[0]!;
+  if (!r.endedAt) {
+    return { halt: true, notice: null, detail: `the run started ${r.startedAt} has no end (killed or still running)` };
+  }
+  if (isMonthCapStop(r.stopped)) {
+    return { halt: false, notice: `keeta reached the month cap: ${r.stopped}`, detail: r.stopped ?? "month cap" };
+  }
+  if (isKeetaRunHaltStop(r.stopped)) {
+    return { halt: true, notice: null, detail: r.stopped ?? "halt" };
+  }
+  if (isKeetaTxNotFoundStop(r.stopped)) {
+    const stop = r.stopped!;
+    return {
+      halt: false,
+      notice: `keeta: ${stop} (balance unchanged, lane continues)`,
+      detail: stop,
+    };
+  }
+  if (r.stopped) {
+    return { halt: true, notice: null, detail: r.stopped };
+  }
+  if (opts.payExitCode !== 0) {
+    return { halt: true, notice: null, detail: `keeta --pay exit ${opts.payExitCode}` };
+  }
+  const notice = r.servedUnsettled?.length
+    ? `keeta: served without settlement: ${r.servedUnsettled.join(", ")}`
+    : null;
+  return { halt: false, notice, detail: "ok" };
 }
 
 function deliveredAfterSettle(row: KeetaRemeasureRow): boolean {

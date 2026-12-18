@@ -27,6 +27,10 @@ import {
 import { readKeetaUsdcBalance } from "../src/keeta/ledger.js";
 import { applyKeetaCapsToPlanRows, keetaLedgerCaps, keetaMonthCapWarn } from "../src/keeta/plan.js";
 import { runKeetaPayRun } from "../src/keeta/pay-run.js";
+import { applyKeetaNotSettledHolds, keetaAllSellersOnHold, KEETA_ALL_SELLERS_ON_HOLD_WARN } from "../src/keeta/hold-plan.js";
+import { holdNoticeLines, keetaNotSettledStateFromDir } from "../src/remeasure/not-settled-hold.js";
+import { keetaLaneAfterPay } from "../src/keeta/run-end.js";
+import type { KeetaResultFile } from "../src/keeta/buy.js";
 import { writeJsonAtomic } from "../src/remeasure/results.js";
 
 const ROOT = resolve(import.meta.dirname, "..");
@@ -41,8 +45,24 @@ const opt = (n: string): string | undefined => {
 };
 
 function usage(msg: string): never {
-  console.error(`${msg}\nusage: keeta-lane.ts --dry-run [--out dir] | --pay --plan <file> (requires VET402_KEETA_PAY=1)`);
+  console.error(
+    `${msg}\nusage: keeta-lane.ts --dry-run [--out dir] | --pay --plan <file> (requires VET402_KEETA_PAY=1) | --lane-verdict --result <file> --since <ISO> --pay-rc N`,
+  );
   process.exit(2);
+}
+
+if (flag("--lane-verdict")) {
+  const since = opt("--since");
+  const resultFile = opt("--result");
+  const payRcRaw = opt("--pay-rc");
+  if (!since || !resultFile || payRcRaw === undefined) usage("--lane-verdict needs --result, --since, --pay-rc");
+  const payRc = Number(payRcRaw);
+  if (!Number.isInteger(payRc)) usage("--pay-rc must be an integer");
+  const result = JSON.parse(readFileSync(resolve(resultFile), "utf8")) as KeetaResultFile;
+  const v = keetaLaneAfterPay({ payExitCode: payRc, result, since });
+  if (v.notice) console.log(`NOTICE: ${v.notice}`);
+  console.log(v.halt ? `HALT: ${v.detail}` : `OK: ${v.detail}`);
+  process.exit(v.halt ? 4 : 0);
 }
 
 if (flag("--pay") && flag("--dry-run")) usage("choose --dry-run or --pay");
@@ -96,6 +116,14 @@ async function runDry(fetchImpl: typeof fetch): Promise<void> {
       if (rows.filter((r) => r.outcome === "would_pay").length >= KEETA_MAX_PURCHASES_PER_RUN) break;
     }
   }
+  const holdState = keetaNotSettledStateFromDir(OUT, DATE);
+  for (const line of holdNoticeLines(
+    [...holdState.ended].map(([payTo, h]) => ({ payTo, url: h.url, holdDate: h.holdDate, holdKey: h.holdKey })),
+    holdState.unreadable,
+  )) {
+    console.log(line);
+  }
+  applyKeetaNotSettledHolds(rows, holdState.holds);
   const { monthCut, payableCount } = applyKeetaCapsToPlanRows(rows, {
     monthSpent,
     monthCount,
@@ -107,6 +135,10 @@ async function runDry(fetchImpl: typeof fetch): Promise<void> {
   const estProper = atomicToUsdc(would.reduce((a, r) => a + (r.priceUsdc ? toAtomic(r.priceUsdc) : 0n), 0n));
   const monthLeft = KEETA_MAX_PER_MONTH_ATOMIC - monthSpent;
   const perRunLeftAtomic = KEETA_MAX_PER_RUN_ATOMIC - daySeed.spent;
+  const allHeld = keetaAllSellersOnHold(holdState.holds, rows);
+  const signerBase = pub.problem ? { problem: pub.problem } : monthCut > 0 ? { warn: keetaMonthCapWarn(would.length, payableCount, monthSpent) } : {};
+  const signer =
+    allHeld && !pub.problem ? { ...signerBase, warn: KEETA_ALL_SELLERS_ON_HOLD_WARN } : signerBase;
   const outFile = {
     kind: "vet402-remeasure-dry-run" as const,
     chain: "keeta" as const,
@@ -118,11 +150,7 @@ async function runDry(fetchImpl: typeof fetch): Promise<void> {
     },
     summary: { would: would.length, estimate: estProper, payerUsdcBefore: atomicToUsdc(balanceAtomic) },
     rows,
-    signer: pub.problem
-      ? { problem: pub.problem }
-      : monthCut > 0
-        ? { warn: keetaMonthCapWarn(would.length, payableCount, monthSpent) }
-        : {},
+    signer,
     payer,
   };
   writeJsonAtomic(keetaDryRunPath(dryOut, DATE), outFile);

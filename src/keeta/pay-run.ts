@@ -190,7 +190,7 @@ export async function runKeetaPayRun(opts: {
             if (unsettledHosts.size > 1) {
               // Two sellers in one run is more likely vet402's block or its ledger read than two sellers not settling.
               stopped = `keeta_tx_not_found: ${out.unsettled}`;
-              exitCode = 2;
+              if (isKeetaRunHaltStop(stopped)) exitCode = 2;
               break;
             }
           }
