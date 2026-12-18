@@ -78,20 +78,32 @@ type KeetaHoldRow = {
   outcome: string;
   at: string;
   settled: boolean | null | undefined;
+  delivered?: boolean | null;
   url: string;
   key: string;
   payTo: string | null;
   expectedPayTo: string;
+  tx?: string | null;
 };
+
+/** Legacy Keeta rows used settled null for tx-not-found unsettled; treat like settled false for hold. */
+export function keetaHoldSettled(row: Pick<KeetaHoldRow, "outcome" | "settled" | "delivered" | "tx">): boolean | undefined {
+  if (row.settled === true) return true;
+  if (row.settled === false) return false;
+  if (row.outcome === "sent" && row.settled === null && row.tx && row.delivered !== true) return false;
+  return undefined;
+}
 
 function ingestKeetaResultRows(latest: Map<string, SentAttempt>, rows: readonly KeetaHoldRow[], date: string): void {
   for (const row of rows) {
     if (row.chain !== "keeta" || row.outcome !== "sent") continue;
     const payTo = row.payTo ?? row.expectedPayTo;
     if (!payTo) continue;
+    const settled = keetaHoldSettled(row);
+    if (settled === undefined) continue;
     bumpLatest(latest, normKeetaPayTo(payTo), {
       at: row.at,
-      settled: row.settled,
+      settled,
       url: row.url,
       key: row.key,
       holdDate: date,

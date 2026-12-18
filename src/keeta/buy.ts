@@ -79,8 +79,11 @@ async function notFoundEnd(
   let after: bigint | null;
   try {
     after = await deps.balance();
-  } catch {
-    return stop;
+  } catch (e) {
+    return { stop: `keeta_ledger_unreadable: balance after pay: ${(e as Error).message}` };
+  }
+  if (after === null) {
+    return { stop: "keeta_ledger_unreadable: balance after pay returned null" };
   }
   return after === balanceBefore ? { unsettled: detail } : stop;
 }

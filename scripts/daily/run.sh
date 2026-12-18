@@ -628,7 +628,7 @@ keeta_lane() {
   out="$(daily_steps run-outcome "$RMDIR/keeta-$UTC_DAY.json" --since "$start")"
   local orc=$?
   log "keeta outcome: $out"
-  kverdict="$(run keeta lane verdict "$TSX" scripts/keeta-lane.ts --lane-verdict --result "$RMDIR/keeta-$UTC_DAY.json" --since "$start" --pay-rc "$rc")"
+  kverdict="$(run "keeta lane verdict" keeta_limited "$TSX" scripts/keeta-lane.ts --lane-verdict --result "$RMDIR/keeta-$UTC_DAY.json" --since "$start" --pay-rc "$rc")"
   kvc=$?
   kvnotice="$(printf '%s\n' "$kverdict" | /usr/bin/sed -n 's/^NOTICE: //p' | head -1)"
   [ -n "$kvnotice" ] && notice "$kvnotice"

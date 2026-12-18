@@ -72,12 +72,16 @@ function deliveredAfterSettle(row: KeetaRemeasureRow): boolean {
   return st !== null && st >= 200 && st < 300 && (row.bodyBytes ?? 0) > 0;
 }
 
+function isKeetaUnsettledSent(row: KeetaRemeasureRow): boolean {
+  return row.outcome === "sent" && row.settled !== true;
+}
+
 function servedUnsettledHosts(rows: KeetaRemeasureRow[], firstNewRowIndex: number): string[] {
   const hosts: string[] = [];
   const seen = new Set<string>();
   for (let i = firstNewRowIndex; i < rows.length; i++) {
     const row = rows[i]!;
-    if (row.outcome !== "sent" || row.settled !== null) continue;
+    if (!isKeetaUnsettledSent(row)) continue;
     if (seen.has(row.host)) continue;
     seen.add(row.host);
     hosts.push(row.host);
@@ -99,7 +103,7 @@ export async function closeKeetaRunAfterPurchases(opts: {
 
   for (let i = opts.firstNewRowIndex; i < rows.length; i++) {
     const row = rows[i]!;
-    if (row.outcome !== "sent" || row.settled !== null) continue;
+    if (!isKeetaUnsettledSent(row)) continue;
     if (!row.tx || !row.payTo || !row.priceUsdc) continue;
 
     let verified;
@@ -136,7 +140,7 @@ export async function closeKeetaRunAfterPurchases(opts: {
   } catch (e) {
     return {
       rows,
-      stopped: stopped ?? `keeta_ledger_unreadable: balance after run: ${(e as Error).message}`,
+      stopped: `keeta_ledger_unreadable: balance after run: ${(e as Error).message}`,
       servedUnsettled,
     };
   }

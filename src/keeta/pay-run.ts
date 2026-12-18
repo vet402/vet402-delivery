@@ -144,8 +144,9 @@ export async function runKeetaPayRun(opts: {
       try {
         const sellerRunCount = new Map<string, number>();
         const unsettledHosts = new Set<string>();
+        const unsettledPayTos = new Set<string>();
         for (const entry of entries) {
-          if (unsettledHosts.has(entry.host)) continue;
+          if (unsettledHosts.has(entry.host) || unsettledPayTos.has(entry.expectedPayTo)) continue;
           const seller = sellerForHost(entry.host);
           if (seller) {
             const cap = keetaSellerMaxPerRun(seller);
@@ -186,6 +187,7 @@ export async function runKeetaPayRun(opts: {
           }
           if (out.unsettled) {
             unsettledHosts.add(entry.host);
+            unsettledPayTos.add(entry.expectedPayTo);
             unsettled.push(entry.host);
             if (unsettledHosts.size > 1) {
               // Two sellers in one run is more likely vet402's block or its ledger read than two sellers not settling.
@@ -221,7 +223,7 @@ export async function runKeetaPayRun(opts: {
           runStartBalance,
         });
         rows = closed.rows;
-        servedUnsettled = closed.servedUnsettled;
+        servedUnsettled = [...new Set([...unsettled, ...closed.servedUnsettled])];
         if (closed.stopped) {
           stopped = closed.stopped;
           if (isKeetaRunHaltStop(stopped)) exitCode = 2;
@@ -238,7 +240,7 @@ export async function runKeetaPayRun(opts: {
             endedAt: new Date().toISOString(),
             perPayTo: 1,
             stopped,
-            ...(servedUnsettled.length ? { servedUnsettled } : {}),
+            ...(!stopped && servedUnsettled.length ? { servedUnsettled } : {}),
           },
         ],
       };

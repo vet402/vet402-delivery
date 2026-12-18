@@ -911,7 +911,9 @@ function git(cwd: string, ...args: string[]) {
 const FAKE_KEETA_LANE = `import { appendFileSync, mkdirSync, writeFileSync, readFileSync, existsSync } from "node:fs";
 const a = process.argv.slice(2), v = (n) => a[a.indexOf(n) + 1];
 appendFileSync(process.env.FAKE_CALLS, "keeta-lane " + a.join(" ") + "\\n");
-const day = new Date(Number(process.env.VET402_DAILY_NOW) * 1000).toISOString().slice(0, 10);
+const nowSec = Number(process.env.VET402_DAILY_NOW);
+const runAt = Number.isFinite(nowSec) ? new Date(nowSec * 1000).toISOString() : new Date().toISOString();
+const day = runAt.slice(0, 10);
 const out = v("--out");
 if (a.includes("--dry-run")) {
   const mode = process.env.FAKE_KEETA_PLAN ?? "ok";
@@ -938,10 +940,56 @@ if (a.includes("--pay")) {
   if (process.env.VET402_KEETA_PAY !== "1") process.exit(6);
   if (!a.includes("--plan")) process.exit(2);
   mkdirSync("results/remeasure", { recursive: true });
-  const at = new Date().toISOString();
+  const payAt = new Date().toISOString();
+  const stopped = process.env.FAKE_KEETA_STOPPED ?? null;
   writeFileSync("results/remeasure/keeta-" + day + ".json", JSON.stringify({ kind: "vet402-remeasure", chain: "keeta", date: day,
-    runs: [{ startedAt: at, endedAt: at, perPayTo: 1, stopped: null }], rows: [] }));
-  process.exit(0);
+    runs: [{ startedAt: payAt, endedAt: payAt, perPayTo: 1, stopped }], rows: [] }));
+  const payRc = Number(process.env.FAKE_KEETA_PAY_RC ?? "0");
+  process.exit(Number.isFinite(payRc) ? payRc : 0);
+}
+if (a.includes("--lane-verdict")) {
+  appendFileSync(process.env.FAKE_CALLS, "keeta-lane " + a.join(" ") + "\\n");
+  if (process.env.FAKE_KEETA_VERDICT_CRASH === "1") process.exit(1);
+  if (process.env.FAKE_KEETA_VERDICT_EMPTY === "1") process.exit(1);
+  const since = v("--since");
+  const payRc = Number(v("--pay-rc"));
+  const result = JSON.parse(readFileSync(v("--result"), "utf8"));
+  const forced = process.env.FAKE_KEETA_VERDICT;
+  if (forced === "unexpected") {
+    console.log("HALT: unexpected verdict token");
+    process.exit(4);
+  }
+  const runs = (result.runs ?? []).filter((r) => r.startedAt >= since);
+  if (runs.length !== 1) {
+    console.log("HALT: expected one run in window");
+    process.exit(4);
+  }
+  const stopped = runs[0].stopped;
+  if (forced === "ok") {
+    console.log("OK: forced ok");
+    process.exit(0);
+  }
+  if (!stopped) {
+    console.log("OK: ok");
+    process.exit(payRc !== 0 ? 4 : 0);
+  }
+  if (stopped.startsWith("keeta_tx_not_found:")) {
+    console.log("NOTICE: keeta: " + stopped + " (balance unchanged, lane continues)");
+    console.log("OK: " + stopped);
+    process.exit(0);
+  }
+  if (
+    stopped.startsWith("keeta_tx_mismatch:") ||
+    stopped.startsWith("keeta_ledger_unreadable:") ||
+    stopped.startsWith("keeta_sign_timeout:") ||
+    stopped.startsWith("late settlement after unsettled") ||
+    stopped.startsWith("keeta_balance_mismatch:")
+  ) {
+    console.log("HALT: " + stopped);
+    process.exit(4);
+  }
+  console.log("HALT: " + stopped);
+  process.exit(4);
 }
 process.exit(2);
 `;
@@ -2440,6 +2488,53 @@ test("run.sh: keeta-enabled and a plan cut by the month cap: one notice line, no
   assert.ok(!existsSync(join(sb.state, "HALT-pay")));
   assert.match(alerts(sb), /Keeta month cap: 1 of 5 payable routes/);
   assert.match(logs(sb), /commit [0-9a-f]{40}: data: 2026-10-21 remeasure on Solana/);
+  rmSync(sb.dir, { recursive: true });
+});
+
+test("run.sh: keeta lane verdict zero-loss tx_not_found does not write HALT-keeta", { skip: process.env.VET402_SLOW_TESTS !== "1" && "set VET402_SLOW_TESTS=1" }, () => {
+  const sb = sandbox({ keeta: true });
+  writeFileSync(join(sb.home, ".config", "vet402-daily", "keeta-enabled"), "");
+  writeFileSync(join(sb.rmdir, "solana-2026-10-23.json"), JSON.stringify({ kind: "vet402-remeasure", chain: "solana", date: "2026-10-23", runs: [], rows: [{ host: "a.example", outcome: "sent", settled: true, delivered: true, detail: "{}" }] }));
+  const r = runSh(sb, ["am"], {
+    VET402_DAILY_NOW: at("2026-10-23T01:17:00Z"),
+    FAKE_PAY_WRITE: "1",
+    FAKE_KEETA_STOPPED: "keeta_tx_not_found: block bh not found after 6 tries",
+    FAKE_KEETA_PAY_RC: "2",
+  });
+  assert.equal(r.status, 0, logs(sb));
+  assert.ok(!existsSync(join(sb.state, "HALT-keeta")));
+  assert.match(calls(sb), /--lane-verdict/);
+  rmSync(sb.dir, { recursive: true });
+});
+
+test("run.sh: keeta lane verdict ledger_unreadable writes HALT-keeta", { skip: process.env.VET402_SLOW_TESTS !== "1" && "set VET402_SLOW_TESTS=1" }, () => {
+  const sb = sandbox({ keeta: true });
+  writeFileSync(join(sb.home, ".config", "vet402-daily", "keeta-enabled"), "");
+  writeFileSync(join(sb.rmdir, "solana-2026-10-24.json"), JSON.stringify({ kind: "vet402-remeasure", chain: "solana", date: "2026-10-24", runs: [], rows: [{ host: "a.example", outcome: "sent", settled: true, delivered: true, detail: "{}" }] }));
+  const r = runSh(sb, ["am"], {
+    VET402_DAILY_NOW: at("2026-10-24T01:17:00Z"),
+    FAKE_PAY_WRITE: "1",
+    FAKE_KEETA_STOPPED: "keeta_ledger_unreadable: balance after run: rpc down",
+    FAKE_KEETA_PAY_RC: "2",
+  });
+  assert.equal(r.status, 0, logs(sb));
+  assert.ok(existsSync(join(sb.state, "HALT-keeta")));
+  assert.match(alerts(sb), /keeta lane stopped/);
+  rmSync(sb.dir, { recursive: true });
+});
+
+test("run.sh: keeta lane verdict subprocess failure is fail-closed (HALT-keeta)", { skip: process.env.VET402_SLOW_TESTS !== "1" && "set VET402_SLOW_TESTS=1" }, () => {
+  const sb = sandbox({ keeta: true });
+  writeFileSync(join(sb.home, ".config", "vet402-daily", "keeta-enabled"), "");
+  writeFileSync(join(sb.rmdir, "solana-2026-10-25.json"), JSON.stringify({ kind: "vet402-remeasure", chain: "solana", date: "2026-10-25", runs: [], rows: [{ host: "a.example", outcome: "sent", settled: true, delivered: true, detail: "{}" }] }));
+  const r = runSh(sb, ["am"], {
+    VET402_DAILY_NOW: at("2026-10-25T01:17:00Z"),
+    FAKE_PAY_WRITE: "1",
+    FAKE_KEETA_STOPPED: "keeta_tx_not_found: block bh not found after 6 tries",
+    FAKE_KEETA_VERDICT_CRASH: "1",
+  });
+  assert.equal(r.status, 0, logs(sb));
+  assert.ok(existsSync(join(sb.state, "HALT-keeta")));
   rmSync(sb.dir, { recursive: true });
 });
 
