@@ -184,7 +184,7 @@ Use:
 curl -i 'https://vet402-delivery.vercel.app/v1/buy?url=<seller endpoint>'   # while paused: 410 buy_paused
 ```
 
-The answer is a 402 with the price on every chain vet402 can pay that seller on:
+When it is on, the answer is a 402 with the price on every chain vet402 can pay that seller on:
 - Solana: an x402 `PAYMENT-REQUIRED` header (scheme `exact`, USDC). Pay it with any x402 v2 client and send the same GET with `PAYMENT-SIGNATURE`.
 - Tempo: an MPP `WWW-Authenticate: Payment` challenge (`tempo/charge`, USDC.e on chain 4217). Send the same GET with `Authorization: Payment ...` carrying a signed transaction for vet402 to broadcast (pull mode). A transaction already broadcast (push mode) is refused.
 
