@@ -311,6 +311,7 @@ export async function buildProxyBuy(cfg: ProxyConfig, o: { dataDir: string; sql?
   const tCaps = tempo ? dayCaps(cfg, "tempo") : undefined;
   const buy = createProxyBuy({
     enabled: cfg.enabled,
+    buyEnabled: cfg.buyEnabled,
     tempoEnabled: cfg.tempoEnabled,
     publicOrigin: cfg.publicOrigin,
     feeAtomic: cfg.feeAtomic,

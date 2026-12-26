@@ -779,7 +779,7 @@ export const MIN_VERDICT_COUNTED = (() => {
   return 100;
 })();
 
-/** Proxy buy, live on Vercel (Solana only as of 2026-10-01). */
+/** Proxy buy on Vercel (paused since 2026-12-26). */
 export const BUY_ENDPOINT = "https://vet402-delivery.vercel.app/v1/buy";
 
 /**
@@ -788,7 +788,7 @@ export const BUY_ENDPOINT = "https://vet402-delivery.vercel.app/v1/buy";
  */
 export const BUY_README_LINES = [
   "An agent asks vet402 to buy a seller's answer for it. vet402 pays the seller from its own wallet only after the agent's payment has settled, and returns the seller's answer together with both transactions and a public record of the purchase.",
-  "Status on 2026-10-01: it runs at https://vet402-delivery.vercel.app/v1/buy, for Solana only (Tempo is switched off on that deployment, so no Tempo price is offered and a Tempo payment is refused).",
+  "Status on 2026-12-26: paused. New purchases are not taken on any chain, and https://vet402-delivery.vercel.app/v1/buy answers 410 `buy_paused` with `charged: false`. Records of earlier purchases stay readable. The rest of this section describes how it works when it is on.",
   "Price: the seller's price plus 0.005 (USDC on Solana, USDC.e on Tempo).",
   "Who vet402 buys from: only a seller host and payTo pair that vet402 already paid with a settled payment and that delivered at least once, read from `data/`",
   "If the agent's payment settles and vet402 then does not pay the seller, vet402 refunds the full payment (seller price + fee) to the owner of the account whose balance paid (not a delegate that only signed), on the same chain in the same token.",
@@ -927,10 +927,10 @@ const fetchWithPay = wrapFetchWithPayment(wrapFetchWithCheck(fetch, { block: "av
 <p>Any chain: the hook reads the network and payTo of every way to pay a 402 offers (x402 <code>accepts</code>, from the body or the <code>PAYMENT-REQUIRED</code> header, and an MPP <code>WWW-Authenticate: Payment</code> challenge), so it works under any x402 client that pays through <code>fetch</code>. Solana, Base, Tempo, Algorand, Arbitrum and Robinhood Chain are looked up per chain; any other network by URL and payTo. The package is named <code>vet402-solana</code> after the repository's first chain; the hook is not Solana-only.</p>
 ${spec(CHECK_SETUP_URL, "Spec: the fetch hook (packages/check README)")}
 
-<h2 id="buy">Let vet402 buy it for you: GET /v1/buy</h2>
-<p><b>Solana only for now.</b> Tempo is switched off on the live deployment, so where a line below names Tempo or USDC.e, it does not apply yet. The lines below are the README's own words.</p>
+<h2 id="buy">Paused: GET /v1/buy (vet402 buys for you)</h2>
+<p><b>Paused since 2026-12-26.</b> It takes no payment. The lines below are the README's own words.</p>
 ${BUY_README_LINES.slice(0, 2).map((l) => `<p>${mdInline(l)}</p>`).join("\n")}
-<pre class="cmd">curl -i '${escapeHtml(BUY_ENDPOINT)}?url=&lt;seller endpoint&gt;'   # free: shows the price, charges nothing</pre>
+<pre class="cmd">curl -i '${escapeHtml(BUY_ENDPOINT)}?url=&lt;seller endpoint&gt;'   # while paused: 410 buy_paused, charges nothing</pre>
 <ul>
 ${BUY_README_LINES.slice(2).map((l, i) => `<li>${BUY_LABELS[i] ? `<b>${BUY_LABELS[i]}:</b> ` : ""}${mdInline(l)}</li>`).join("\n")}
 </ul>

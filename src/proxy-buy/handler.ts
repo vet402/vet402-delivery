@@ -32,6 +32,13 @@ import { atomicToUsdc } from "../constants.js";
 export interface ProxyBuyOptions {
   enabled: boolean;
   /**
+   * 2026-12-26: new purchases are paused. /v1/buy takes the agent's USDC and pays the seller from vet402's wallet,
+   * which is a payment on someone else's behalf, so it stays off until that shape is reviewed. Off (the default):
+   * 410 buy_paused before anything is read, verified or settled. VET402_BUY_ENABLED=1 turns it back on. The records
+   * and the reconciler (refunds) work either way.
+   */
+  buyEnabled?: boolean;
+  /**
    * Tempo is taken only when this is true (VET402_PROXY_TEMPO_ENABLED=1): off, a Tempo payment is refused with 503
    * and no Tempo price is offered, even with Tempo configured.
    */
@@ -57,6 +64,10 @@ export interface ProxyBuyOptions {
   /** At most one reconcile turn per this many ms across instances before paid requests (0: every request). */
   reconcileGateMs?: number;
 }
+
+/** What a caller of the paused /v1/buy reads. */
+export const BUY_PAUSED_DETAIL =
+  "/v1/buy is paused since 2026-12-26 and this request took no payment. Records of earlier purchases stay at /v1/buy/records/<id>. /v1/check still checks a seller before you pay it yourself.";
 
 /** Default spacing of the reconcile turns that paid requests trigger (the cron runs every 30 minutes anyway). */
 export const RECONCILE_GATE_MS = 30_000;
@@ -352,6 +363,7 @@ export function createProxyBuy(o: ProxyBuyOptions): ProxyBuy {
       if (req.method === "GET" && path === BUY_PATH && u.searchParams.has("record")) return record(u.searchParams.get("record") ?? "");
       if (path !== BUY_PATH) return json(404, { error: "not_found" });
       if (req.method !== "GET") return json(405, { verdict: "REFUSE", reason: "method_not_allowed", detail: "use GET", charged: false });
+      if (o.buyEnabled !== true) return json(410, { verdict: "REFUSE", reason: "buy_paused", detail: BUY_PAUSED_DETAIL, charged: false });
       if (!o.enabled) return json(503, { verdict: "REFUSE", reason: "proxy_buy_disabled", detail: "proxy buy is switched off; nothing was charged", charged: false });
       // Every request below reads the seller's 402 at least once: limit them per client. A request that carries
       // a payment is limited in the database, as before; a free quote in this instance's memory.

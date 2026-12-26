@@ -226,6 +226,7 @@ export async function solRig(
   o: {
     seller?: Partial<SolSeller>;
     enabled?: boolean;
+    buyEnabled?: boolean;
     caps?: Partial<DayCaps>;
     balance?: bigint;
     wrapSeller?: (f: typeof fetch) => typeof fetch;
@@ -313,6 +314,7 @@ export async function solRig(
   const now = o.now ?? (() => new Date());
   const buy = createProxyBuy({
     enabled: o.enabled ?? true,
+    buyEnabled: o.buyEnabled ?? true,
     publicOrigin: ORIGIN,
     feeAtomic: BUY_FEE_ATOMIC,
     allowlist: o.allowlist ?? allowlist,
@@ -506,7 +508,7 @@ export interface TRig {
   reconcile: (o?: { staleMs?: number }) => Promise<ReconcileAction[]>;
 }
 
-export async function tRig(o: { seller?: Partial<TSeller>; caps?: Partial<DayCaps>; enabled?: boolean; tempoEnabled?: boolean; wrapSeller?: (f: typeof fetch) => typeof fetch; sql?: Sql; budgetMs?: number; staleMs?: number; liveBalance?: boolean } = {}): Promise<TRig> {
+export async function tRig(o: { seller?: Partial<TSeller>; caps?: Partial<DayCaps>; enabled?: boolean; buyEnabled?: boolean; tempoEnabled?: boolean; wrapSeller?: (f: typeof fetch) => typeof fetch; sql?: Sql; budgetMs?: number; staleMs?: number; liveBalance?: boolean } = {}): Promise<TRig> {
   const wrap = (f: (url: string, init?: RequestInit) => Promise<Response>) => (o.wrapSeller ? (o.wrapSeller(f as unknown as typeof fetch) as unknown as typeof f) : f);
   const sql = o.sql ?? (await testSql());
   const store = new Store(sql);
@@ -567,6 +569,7 @@ export async function tRig(o: { seller?: Partial<TSeller>; caps?: Partial<DayCap
   };
   const buy = createProxyBuy({
     enabled: o.enabled ?? true,
+    buyEnabled: o.buyEnabled ?? true,
     tempoEnabled: o.tempoEnabled ?? true,
     publicOrigin: ORIGIN,
     feeAtomic: BUY_FEE_ATOMIC,

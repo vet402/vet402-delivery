@@ -434,6 +434,7 @@ test("zz3-low: the limit on requests that carry a payment is counted in the data
   const make = () =>
     createProxyBuy({
       enabled: true,
+      buyEnabled: true,
       publicOrigin: ORIGIN,
       feeAtomic: BUY_FEE_ATOMIC,
       allowlist,

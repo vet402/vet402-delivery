@@ -228,11 +228,11 @@ const fetchWithPay = wrapFetchWithPayment(wrapFetchWithCheck(fetch, { block: "av
 <p>Any chain: the hook reads the network and payTo of every way to pay a 402 offers (x402 <code>accepts</code>, from the body or the <code>PAYMENT-REQUIRED</code> header, and an MPP <code>WWW-Authenticate: Payment</code> challenge), so it works under any x402 client that pays through <code>fetch</code>. Solana, Base, Tempo, Algorand, Arbitrum and Robinhood Chain are looked up per chain; any other network by URL and payTo. The package is named <code>vet402-solana</code> after the repository's first chain; the hook is not Solana-only.</p>
 <p class="meta"><a href="https://github.com/kzmttkc/vet402-delivery/tree/main/packages/check#at-the-payment-the-x402-fetch-hook" rel="noopener noreferrer nofollow">Spec: the fetch hook (packages/check README)</a></p>
 
-<h2 id="buy">Let vet402 buy it for you: GET /v1/buy</h2>
-<p><b>Solana only for now.</b> Tempo is switched off on the live deployment, so where a line below names Tempo or USDC.e, it does not apply yet. The lines below are the README's own words.</p>
+<h2 id="buy">Paused: GET /v1/buy (vet402 buys for you)</h2>
+<p><b>Paused since 2026-12-26.</b> It takes no payment. The lines below are the README's own words.</p>
 <p>An agent asks vet402 to buy a seller&#39;s answer for it. vet402 pays the seller from its own wallet only after the agent&#39;s payment has settled, and returns the seller&#39;s answer together with both transactions and a public record of the purchase.</p>
-<p>Status on 2026-10-01: it runs at https://vet402-delivery.vercel.app/v1/buy, for Solana only (Tempo is switched off on that deployment, so no Tempo price is offered and a Tempo payment is refused).</p>
-<pre class="cmd">curl -i 'https://vet402-delivery.vercel.app/v1/buy?url=&lt;seller endpoint&gt;'   # free: shows the price, charges nothing</pre>
+<p>Status on 2026-12-26: paused. New purchases are not taken on any chain, and https://vet402-delivery.vercel.app/v1/buy answers 410 <code>buy_paused</code> with <code>charged: false</code>. Records of earlier purchases stay readable. The rest of this section describes how it works when it is on.</p>
+<pre class="cmd">curl -i 'https://vet402-delivery.vercel.app/v1/buy?url=&lt;seller endpoint&gt;'   # while paused: 410 buy_paused, charges nothing</pre>
 <ul>
 <li>Price: the seller&#39;s price plus 0.005 (USDC on Solana, USDC.e on Tempo).</li>
 <li>Who vet402 buys from: only a seller host and payTo pair that vet402 already paid with a settled payment and that delivered at least once, read from <code>data/</code></li>

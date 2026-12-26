@@ -56,6 +56,8 @@ export interface TempoConfig {
 
 export interface ProxyConfig {
   enabled: boolean;
+  /** New purchases are taken only with VET402_BUY_ENABLED=1 (paused 2026-12-26). Records, refunds and the reconciler do not read this. */
+  buyEnabled: boolean;
   /** Tempo is taken only with VET402_PROXY_TEMPO_ENABLED=1 (off by default: Solana ships first). */
   tempoEnabled: boolean;
   publicOrigin: string;
@@ -163,6 +165,7 @@ export function configFromEnv(env: Env): ProxyConfig {
 
   return {
     enabled: env.VET402_PROXY_BUY_ENABLED === "1",
+    buyEnabled: env.VET402_BUY_ENABLED === "1",
     tempoEnabled: env.VET402_PROXY_TEMPO_ENABLED === "1",
     publicOrigin: origin,
     databaseUrl: env.DATABASE_URL ?? env.POSTGRES_URL ?? null,
@@ -179,6 +182,7 @@ export function configFromEnv(env: Env): ProxyConfig {
 export function describeConfig(c: ProxyConfig): Record<string, unknown> {
   return {
     enabled: c.enabled,
+    buyEnabled: c.buyEnabled,
     tempoEnabled: c.tempoEnabled,
     publicOrigin: c.publicOrigin,
     database: c.databaseUrl ? "set" : "missing",

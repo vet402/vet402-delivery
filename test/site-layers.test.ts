@@ -150,11 +150,12 @@ test("Use it, proxy buy: every line is word for word in the README's Proxy buy s
   }
   for (const fact of ["plus 0.005", "already paid with a settled payment and that delivered at least once", "vet402 refunds the full payment", "there is no refund. The purchase is recorded against the seller", "1,000,000 bytes is not forwarded", "both transactions", "/v1/buy/records/"])
     assert.ok(buy.includes(escapeHtml(fact)), fact);
-  assert.ok(buy.includes(`curl -i 'https://vet402-delivery.vercel.app/v1/buy?url=&lt;seller endpoint&gt;'   # free: shows the price, charges nothing`));
-  assert.ok(readme.includes("curl -i 'https://vet402-delivery.vercel.app/v1/buy?url=<seller endpoint>'   # free: shows the price, charges nothing"));
+  assert.ok(buy.includes(`curl -i 'https://vet402-delivery.vercel.app/v1/buy?url=&lt;seller endpoint&gt;'   # while paused: 410 buy_paused, charges nothing`));
+  assert.ok(readme.includes("curl -i 'https://vet402-delivery.vercel.app/v1/buy?url=<seller endpoint>'   # while paused: 410 buy_paused"));
   assert.ok(!use.includes("&#96;"), "no backtick shown as a character");
   assert.ok(!/<b>(\w[\w ]*):<\/b> \1/i.test(buy), "no label said twice");
-  assert.ok(buy.indexOf("<b>Solana only for now.</b>") < buy.indexOf("Price: the seller"), "Tempo is off: said before the price line");
+  assert.ok(buy.includes("<b>Paused since 2026-12-26.</b> It takes no payment."), "paused: said on the page");
+  assert.ok(buy.indexOf("<b>Paused since 2026-12-26.</b>") < buy.indexOf("Price: the seller"), "paused: said before the price line");
 });
 
 test("Use it: the verdict first, the live answer built from the data, the hook's chains, Arbitrum and Robinhood Chain measured", async () => {
