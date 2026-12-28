@@ -501,7 +501,7 @@ test("access key: authorizeKey calldata carries one USDC.e limit of 1.00 per day
   ]);
   assert.equal(TEMPO_ACCESS_KEY_ID, TEMPO_ACCESS_KEYS[2]!.id);
   assert.equal(ACCESS_KEY_EXPIRY, TEMPO_ACCESS_KEYS[2]!.expiry);
-  // Both may sign (the chain's state decides whether one still can); any other key may not.
+  // Every listed key may sign (the chain's state decides whether one still can); any other key may not.
   assert.ok(isListedAccessKey("0x1e9aaddc86f9132dfba8b4287978ade1cec93c4b") && isListedAccessKey("0xF480276572D3F8B1C67CB2469C7BF1A83C3B464D"));
   assert.ok(!isListedAccessKey("0x1111111111111111111111111111111111111111"));
   assert.equal(cfg.enforceLimits, true);

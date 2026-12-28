@@ -9,8 +9,9 @@
  *     InvalidSpendingLimit, read on mainnet 2026-09-30),
  *   - an expiry (ACCESS_KEY_EXPIRY), after which the chain refuses every transaction the key signs,
  *   - a call scope: only USDC.e transfer and transferWithMemo; no approve, no other contract.
- * The expiry bounds the key's lifetime spend to (days until expiry + 1) x the daily limit, which is
- * below the 30 USDC.e month cap of remeasure.
+ * The expiry ends the key; on chain it can move at most (days until expiry + 1) x 1 USDC.e (about 94 for
+ * the 2027-03 key) and never more than the payer holds. remeasure's 30 USDC.e month cap is held by the
+ * ledgers, not by the key.
  *
  * Spec: https://tempo.xyz/developers/docs/protocol/transactions/AccountKeychain (limits, scopes, expiry),
  * https://tempo.xyz/developers/docs/protocol/tips/tip-1011 (periodic limits), T3 active on mainnet since
