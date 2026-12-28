@@ -9,8 +9,9 @@
  *     InvalidSpendingLimit, read on mainnet 2026-09-30),
  *   - an expiry (ACCESS_KEY_EXPIRY), after which the chain refuses every transaction the key signs,
  *   - a call scope: only USDC.e transfer and transferWithMemo; no approve, no other contract.
- * The expiry bounds the key's lifetime spend to (days until expiry + 1) x the daily limit, which is
- * below the 30 USDC.e month cap of remeasure.
+ * The expiry ends the key; on chain it can move at most (days until expiry + 1) x 1 USDC.e (about 94 for
+ * the 2027-03 key) and never more than the payer holds. remeasure's 30 USDC.e month cap is held by the
+ * ledgers, not by the key.
  *
  * Spec: https://tempo.xyz/developers/docs/protocol/transactions/AccountKeychain (limits, scopes, expiry),
  * https://tempo.xyz/developers/docs/protocol/tips/tip-1011 (periodic limits), T3 active on mainnet since
@@ -40,6 +41,8 @@ export const TEMPO_ACCESS_KEYS: readonly { id: string; expiry: bigint; file: str
   { id: "0x1e9AadDc86f9132DFBA8B4287978aDE1ceC93c4b", expiry: BigInt(Date.parse("2026-10-09T23:59:59Z") / 1000), file: "tempo-access.json" },
   // Made 2026-10-01 so the rebuy can go on past 2026-10-09 (the Colosseum judging runs to about 2026-12-05).
   { id: "0xf480276572D3f8b1c67Cb2469c7bF1a83c3b464d", expiry: BigInt(Date.parse("2026-12-31T23:59:59Z") / 1000), file: "tempo-access-2026-12.json" },
+  // Made 2026-12-28 so the rebuy can go on past 2026-12-31. Same limit, period and call scope.
+  { id: "0xAFb00Ae7F327A24c3681298b03c183f2d9d726E9", expiry: BigInt(Date.parse("2027-03-31T23:59:59Z") / 1000), file: "tempo-access-2027-03.json" },
 ];
 /** The key scripts/tempo-access-key.ts authorizes: the newest in TEMPO_ACCESS_KEYS. */
 export const TEMPO_ACCESS_KEY_ID = TEMPO_ACCESS_KEYS[TEMPO_ACCESS_KEYS.length - 1]!.id;
@@ -49,7 +52,7 @@ export const isListedAccessKey = (id: string) => TEMPO_ACCESS_KEYS.some((k) => n
 export const ACCESS_KEY_LIMIT_ATOMIC = RM_TEMPO_MAX_PER_RUN_ATOMIC;
 export const ACCESS_KEY_PERIOD_S = 86_400n;
 /**
- * The expiry the next authorization carries: the newest key's (end of 2026-12-31 UTC). The rebuy has no end date
+ * The expiry the next authorization carries: the newest key's (end of 2027-03-31 UTC). The rebuy has no end date
  * since 2026-10-01: the daily dry run warns three days before a key's expiry and leaves Tempo out once it cannot sign
  * (signerPlan). An existing key's expiry cannot be changed (authorizeKey reverts KeyAlreadyExists): a later end is a
  * new key, added to TEMPO_ACCESS_KEYS (README, Tempo access key).
