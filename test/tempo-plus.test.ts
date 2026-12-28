@@ -483,7 +483,7 @@ test("check at preparePayment: a check that cannot be read is reported, and the 
 
 // ---------- the access key ----------
 
-test("access key: authorizeKey calldata carries one USDC.e limit of 1.00 per day, expiry 2026-12-31 end of day UTC (the newest key), transfer/transferWithMemo only", () => {
+test("access key: authorizeKey calldata carries one USDC.e limit of 1.00 per day, expiry 2027-03-31 end of day UTC (the newest key), transfer/transferWithMemo only", () => {
   const data = authorizeKeyData(TEMPO_ACCESS_KEY_ID);
   assert.equal(data.slice(0, 10), "0x980a6025");
   const fn = (Abis.accountKeychain as unknown as readonly { name?: string; inputs?: { type: string }[] }[]).filter((f) => f.name === "authorizeKey" && f.inputs?.length === 3 && f.inputs[2]!.type === "tuple");
@@ -492,14 +492,15 @@ test("access key: authorizeKey calldata carries one USDC.e limit of 1.00 per day
   assert.equal(keyId.toLowerCase(), TEMPO_ACCESS_KEY_ID.toLowerCase());
   assert.equal(sigType, 0);
   assert.equal(cfg.expiry, ACCESS_KEY_EXPIRY);
-  assert.equal(new Date(Number(cfg.expiry) * 1000).toISOString(), "2026-12-31T23:59:59.000Z");
+  assert.equal(new Date(Number(cfg.expiry) * 1000).toISOString(), "2027-03-31T23:59:59.000Z");
   // The key list: the 2026-09-30 key stays listed until its expiry (no gap while the env file still names it); the new one is the one authorized.
   assert.deepEqual(TEMPO_ACCESS_KEYS.map((k) => [k.id, new Date(Number(k.expiry) * 1000).toISOString(), k.file]), [
     ["0x1e9AadDc86f9132DFBA8B4287978aDE1ceC93c4b", "2026-10-09T23:59:59.000Z", "tempo-access.json"],
     ["0xf480276572D3f8b1c67Cb2469c7bF1a83c3b464d", "2026-12-31T23:59:59.000Z", "tempo-access-2026-12.json"],
+    ["0xAFb00Ae7F327A24c3681298b03c183f2d9d726E9", "2027-03-31T23:59:59.000Z", "tempo-access-2027-03.json"],
   ]);
-  assert.equal(TEMPO_ACCESS_KEY_ID, TEMPO_ACCESS_KEYS[1]!.id);
-  assert.equal(ACCESS_KEY_EXPIRY, TEMPO_ACCESS_KEYS[1]!.expiry);
+  assert.equal(TEMPO_ACCESS_KEY_ID, TEMPO_ACCESS_KEYS[2]!.id);
+  assert.equal(ACCESS_KEY_EXPIRY, TEMPO_ACCESS_KEYS[2]!.expiry);
   // Both may sign (the chain's state decides whether one still can); any other key may not.
   assert.ok(isListedAccessKey("0x1e9aaddc86f9132dfba8b4287978ade1cec93c4b") && isListedAccessKey("0xF480276572D3F8B1C67CB2469C7BF1A83C3B464D"));
   assert.ok(!isListedAccessKey("0x1111111111111111111111111111111111111111"));
