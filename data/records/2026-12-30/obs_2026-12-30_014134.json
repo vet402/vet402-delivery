@@ -1,0 +1,119 @@
+{
+  "type": "x402-observation",
+  "version": 0,
+  "id": "obs_2026-12-30_014134",
+  "observer": {
+    "id": "did:web:vet402.com#obs-key-2026-09",
+    "address": "0x6232335B5264f7aa62a51f8ACc4676D22511Ff3C",
+    "sequence": 14134
+  },
+  "issuedAt": 1798683006,
+  "verdict": {
+    "code": "DELIVERED",
+    "reason": "Payment settled; HTTP 200, non-empty body.",
+    "recheck": null,
+    "checks": {
+      "paymentSettled": true,
+      "httpStatus": 200,
+      "bodyNonEmpty": true,
+      "declaredFormatMatched": null,
+      "sellerReceiptValid": null,
+      "responseHashMatchesSeller": null
+    }
+  },
+  "resourceUrl": "https://mpp.orthogonal.com/tako/v1/tako_tools_description",
+  "payment": {
+    "network": "eip155:4217",
+    "scheme": "mpp-charge",
+    "transaction": "0x14bb1e5029ea2b8bfc94ae1e1c19e73bc7f6b4476c513d9f7482d696b3a321db",
+    "payer": "0x9B59aBF3dc92E7f60A6eeB7c1dEDC6dEB0bB4E51",
+    "payTo": "0x8e4A08ac4A195FA8BFd9d4573D4859A9C9882145",
+    "asset": "0x20c000000000000000000000b9537d11c60e8b50",
+    "amount": "23000",
+    "decimals": 6,
+    "assetSymbol": "USDC.e",
+    "settledAt": null
+  },
+  "request": {
+    "method": null,
+    "url_hash": "0xfba4e9f0aff3036030218b730b67e44a13dd62883ff4cc3a025625aac1480bbf",
+    "params_hash": null,
+    "params_salted": false,
+    "ts": "2026-12-30T01:58:38.756Z"
+  },
+  "response": {
+    "status": 200,
+    "responseHash": null,
+    "responseHashAlg": null,
+    "responseHashEncoding": null,
+    "responseHashNote": "hash not recorded (the daily remeasure run does not hash the response)",
+    "contentType": null,
+    "bytes": 3215,
+    "receivedAt": null,
+    "latencyMs": null
+  },
+  "offer": null,
+  "sellerReceipt": null,
+  "scope": {
+    "proves": [
+      "observer-signed-at-time",
+      "payment-on-chain",
+      "response-status-at-time",
+      "existed-by-anchor-time"
+    ],
+    "doesNotProve": [
+      "content-correctness",
+      "seller-trustworthiness",
+      "seller-availability-now",
+      "refund-entitlement"
+    ],
+    "vantage": "Seen from vet402's network only.",
+    "text": "Proves vet402 paid and what HTTP status came back at this time. Does not prove the content is correct."
+  },
+  "notRecorded": [
+    "request.method",
+    "request.ts: the time recorded is when the spend was reserved, just before the paid request",
+    "response.contentType",
+    "response.receivedAt",
+    "response.latencyMs",
+    "payment.settledAt",
+    "declared output format (not checked in this run)",
+    "request.params_hash: request body not recorded",
+    "response.responseHash: hash not recorded (the daily remeasure run does not hash the response)"
+  ],
+  "source": {
+    "dataset": "remeasure-tempo-2026-12-30",
+    "row": "rows[16]"
+  },
+  "contact": "https://vet402.com/",
+  "anchor": {
+    "status": "anchored",
+    "day": "2026-12-30",
+    "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+    "tx": "57zfVJWP7UgtQ8Mpoq23js22rbLAXyvdvAwZ1j8o5kwAHdBZy2KC13rYgi2ucoooqNxU3ECiywpMduwYi4z6jcwZ",
+    "root": "0xb89c4164385ba2328a0d11d7365dfccfe0316c3fb65615e9374ae3a1d0e84f1d",
+    "leafIndex": 75,
+    "proof": [
+      "0x02e4be53398cfd961e61d2e0f93403d72d026f76754a4dc10389f54b2d8798c5",
+      "0xbf02f6593dcbd7ff9c6dc144b2afd4162483a38c54472c305ba69d8ee30a6af9",
+      "0xd12853c3ca9107241bb9d15e1f9cbaa183275075b0faeb6fb97ca9271346a421",
+      "0x61dab0e4f03e7c50c80d4b806b3ebacf0f084ae9965ad7d4dfbd8fc4aed83fb3",
+      "0x3b3a9dae5284d13b00ad208a4166e264adb29ea710f255cf7b25c9e980341db1",
+      "0x0413c63d81aff74db4cd331d401b96af7f1f860c6f27ea75f8874647b58071af",
+      "0x3da603f6e81300187b9166ef8c210ab249ff70cc251680b8d6fb70b3b66e3645",
+      "0x862d4cec28741de5b66534562e815b1686f59543713bff3b21ab1535f52707fb"
+    ],
+    "count": 149,
+    "sequenceRange": [
+      14059,
+      14207
+    ],
+    "observerAddress": "0x6232335B5264f7aa62a51f8ACc4676D22511Ff3C",
+    "anchoredAt": "2026-12-31T02:13:40.000Z"
+  },
+  "corrections": [],
+  "signature": {
+    "format": "eip712",
+    "signature": "0x3ebafd64447a0a9df8c5c4ec1c85724fb9e325939c4ef039f030554e0f2195da5c773a83a4d52347baaa84e1f60e9e61bfa89daddcc9c1b83025852c9d68b5981c"
+  }
+}
