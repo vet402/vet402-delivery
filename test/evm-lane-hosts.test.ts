@@ -184,7 +184,7 @@ test("pickHostEntries: at most maxCount entries; the live price is used when low
   assert.equal(higher.entries[0]!.lock.amount, "5000", "the lock keeps the lower catalog price; buyOneOnChain then refuses price_raised");
 });
 
-test("pickHostEntries with lastAttemptDay: never bought first, then the longest ago, then cheapest, then by name; the caps stay", () => {
+test("pickHostEntries with lastAttemptDay: never attempted first, then the longest ago, then cheapest, then by name; the caps stay", () => {
   const caps = { maxTotalAtomic: HOSTS_RUN.maxTotalAtomic, maxCount: HOSTS_RUN.maxCount };
   const ch = [choice("a-recent.test", "4400"), choice("b-old.test", "10000"), choice("c-same-day.test", "5000"), choice("d-same-day.test", "4500"), choice("z-never.test", "10000")];
   const lastAttemptDay = new Map([["a-recent.test", "2026-12-29"], ["b-old.test", "2026-12-01"], ["c-same-day.test", "2026-12-08"], ["d-same-day.test", "2026-12-08"]]);
@@ -202,7 +202,7 @@ test("pickHostEntries with lastAttemptDay: never bought first, then the longest 
   assert.deepEqual(cheap.left.map((x) => [x.host, x.why]), [["h01.test", "over_run_count"], ["h00.test", "over_run_count"]]);
 });
 
-test("lastAttemptDayByHost: the newest day per host, undelivered and refused attempts count, dry-run rows do not, a broken time counts as today", () => {
+test("lastAttemptDayByHost: the newest day per host, refused attempts count, dry-run rows do not, a broken time counts as today", () => {
   const now = Date.parse("2027-01-05T21:00:00Z");
   const row = (host: string, at: string, outcome = "sent", agentId = `host:${host}`) => ({ agentId, resource: `https://${host}/r`, at, outcome });
   const m = lastAttemptDayByHost([
@@ -215,17 +215,20 @@ test("lastAttemptDayByHost: the newest day per host, undelivered and refused att
   assert.deepEqual(Object.fromEntries(m), { "a.test": "2026-12-22", "refused.test": "2026-12-15", "broken.test": "2027-01-05", "future.test": "2027-01-05", "payto.test": "2026-11-08" });
 });
 
-test("pickHostEntries with lastAttemptDay: every host gets its turn, even when some never deliver (30 days, one run a week)", () => {
+test("pickHostEntries with lastAttemptDay: every host gets its turn in four weekly runs, and a refused attempt uses a turn", () => {
   const hosts = Array.from({ length: 24 }, (_, i) => choice(`s${String(i).padStart(2, "0")}.test`, i < 15 ? "5000" : "10000"));
   const rows: { agentId: string; resource: string; at: string; outcome: string }[] = [];
   const bought = new Set<string>();
+  let refusedFirst = "";
   for (let week = 0; week < 4; week++) {
     const now = Date.parse("2026-12-01T21:00:00Z") + week * 7 * 86_400_000;
     const r = pickHostEntries(hosts, { maxTotalAtomic: HOSTS_RUN.maxTotalAtomic, maxCount: HOSTS_RUN.maxCount, lastAttemptDay: lastAttemptDayByHost(rows, now) });
     assert.ok(r.totalAtomic <= HOSTS_RUN.maxTotalAtomic && r.entries.length <= HOSTS_RUN.maxCount);
+    if (week === 0) refusedFirst = r.entries[0]!.agentId;
+    if (week === 1) assert.ok(!r.entries.some((e) => e.agentId === refusedFirst));
     for (const e of r.entries) {
       bought.add(e.agentId);
-      rows.push({ agentId: e.agentId, resource: e.resource, at: new Date(now).toISOString(), outcome: "sent" });
+      rows.push({ agentId: e.agentId, resource: e.resource, at: new Date(now).toISOString(), outcome: e.agentId === refusedFirst ? "refused" : "sent" });
     }
   }
   assert.equal(bought.size, 24);

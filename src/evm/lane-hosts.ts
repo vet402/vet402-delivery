@@ -181,7 +181,7 @@ export const ROBINHOOD_FIRST_HOSTS: readonly FirstHost[] = [
 ];
 
 /**
- * Pure. With `lastAttemptDay`: the host left longest first (never bought before all others), then cheapest, then by name.
+ * Pure. With `lastAttemptDay`: a host never attempted first, then the oldest day of the last attempt (UTC), then cheapest, then by name.
  * Without it: cheapest first, then by name. A host in `firstHosts` goes before all of them while it is open, and is
  * left out when its live terms differ from the ones named. The order changes no cap. The lock takes the live price when it is lower,
  * never higher. A host that would cross the total is left out and a later one may still fit.
