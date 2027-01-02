@@ -145,14 +145,39 @@ export async function confirmLiveHosts(
   return out;
 }
 
-/** Pure. Cheapest confirmed host first. The lock takes the live price when it is lower, never higher. A host that would cross the total is left out and a later one may still fit. */
-export function pickHostEntries(choices: HostChoice[], opts: { maxTotalAtomic: bigint; maxCount: number; runDate?: string; hostRunKind?: HostRunKind }): { entries: ChainBuyEntry[]; totalAtomic: bigint; left: { host: string; why: string }[] } {
+/**
+ * Pure. The UTC day of the newest purchase attempt per host, whatever came of it (a refused or undelivered attempt
+ * counts too, so a host that never delivers cannot hold a place in every run). A time that cannot be read, or one
+ * after `nowMs`, counts as today: a broken record never moves a host ahead of the others. Dry-run rows do not count.
+ */
+export function lastAttemptDayByHost(rows: readonly { agentId: string; resource: string; listingResource?: string | null; at: string; outcome: string }[], nowMs: number = Date.now()): Map<string, string> {
+  const today = new Date(nowMs).toISOString().slice(0, 10);
+  const m = new Map<string, string>();
+  for (const r of rows) {
+    if (r.outcome === "would_pay") continue;
+    const host = r.agentId.startsWith("host:") ? r.agentId.slice("host:".length) : hostOf(r.listingResource ?? r.resource);
+    if (!host) continue;
+    const t = Date.parse(r.at);
+    const day = Number.isFinite(t) && t <= nowMs ? new Date(t).toISOString().slice(0, 10) : today;
+    const prev = m.get(host);
+    if (prev === undefined || prev < day) m.set(host, day);
+  }
+  return m;
+}
+
+/**
+ * Pure. With `lastAttemptDay`: the host left longest first (never bought before all others), then cheapest, then by name.
+ * Without it: cheapest first, then by name. The order changes no cap. The lock takes the live price when it is lower,
+ * never higher. A host that would cross the total is left out and a later one may still fit.
+ */
+export function pickHostEntries(choices: HostChoice[], opts: { maxTotalAtomic: bigint; maxCount: number; runDate?: string; hostRunKind?: HostRunKind; lastAttemptDay?: ReadonlyMap<string, string> }): { entries: ChainBuyEntry[]; totalAtomic: bigint; left: { host: string; why: string }[] } {
   const ranked = choices.flatMap((c) => {
     if (!c.chosen) return [];
     const amount = BigInt(c.chosen.liveAmount) < BigInt(c.chosen.amount) ? c.chosen.liveAmount : c.chosen.amount;
     return [{ host: c.host, chosen: c.chosen, amount }];
   });
-  ranked.sort((a, b) => cmpAtomic(a.amount, b.amount) || a.host.localeCompare(b.host));
+  const day = (host: string): string => opts.lastAttemptDay?.get(host) ?? ""; // "" sorts before every day
+  ranked.sort((a, b) => (day(a.host) < day(b.host) ? -1 : day(a.host) > day(b.host) ? 1 : 0) || cmpAtomic(a.amount, b.amount) || a.host.localeCompare(b.host));
   const entries: ChainBuyEntry[] = [];
   const left: { host: string; why: string }[] = [];
   let totalAtomic = 0n;

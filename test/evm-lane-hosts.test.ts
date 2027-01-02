@@ -16,7 +16,7 @@ import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { Budget } from "../src/guard.js";
 import { EVM_CHAINS } from "../src/evm/chains.js";
 import { buyOneOnChain, checkChainAccept, createChainPayment, fencedChainSigner, type ChainBuyDeps, type ChainBuyEntry, type EvmAccept, type TypedDataSigner } from "../src/evm/evm-buy.js";
-import { HOSTS_RUN, RunBudget, acquireHostRunLock, confirmLiveHosts, keepPlanned, groupByHost, hostLedgerKey, hostRunLedgerProblem, pickHostEntries, type HostChoice } from "../src/evm/lane-hosts.js";
+import { HOSTS_RUN, RunBudget, acquireHostRunLock, confirmLiveHosts, keepPlanned, lastAttemptDayByHost, groupByHost, hostLedgerKey, hostRunLedgerProblem, pickHostEntries, type HostChoice } from "../src/evm/lane-hosts.js";
 
 const RH = EVM_CHAINS.robinhood;
 const PAYER = getAddress("0x9B59aBF3dc92E7f60A6eeB7c1dEDC6dEB0bB4E51");
@@ -182,6 +182,53 @@ test("pickHostEntries: at most maxCount entries; the live price is used when low
   assert.equal(lower.entries[0]!.lock.amount, "5000");
   const higher = pickHostEntries([choice("y.test", "5000", S1, "6000")], { maxTotalAtomic: 60_000n, maxCount: 10 });
   assert.equal(higher.entries[0]!.lock.amount, "5000", "the lock keeps the lower catalog price; buyOneOnChain then refuses price_raised");
+});
+
+test("pickHostEntries with lastAttemptDay: never bought first, then the longest ago, then cheapest, then by name; the caps stay", () => {
+  const caps = { maxTotalAtomic: HOSTS_RUN.maxTotalAtomic, maxCount: HOSTS_RUN.maxCount };
+  const ch = [choice("a-recent.test", "4400"), choice("b-old.test", "10000"), choice("c-same-day.test", "5000"), choice("d-same-day.test", "4500"), choice("z-never.test", "10000")];
+  const lastAttemptDay = new Map([["a-recent.test", "2026-12-29"], ["b-old.test", "2026-12-01"], ["c-same-day.test", "2026-12-08"], ["d-same-day.test", "2026-12-08"]]);
+  const order = pickHostEntries(ch, { ...caps, lastAttemptDay }).entries.map((e) => e.agentId.slice(5));
+  assert.deepEqual(order, ["z-never.test", "b-old.test", "d-same-day.test", "c-same-day.test", "a-recent.test"]);
+  // Twelve hosts at the top price: still no more than the run total, and the two bought last are among those left out.
+  const many = Array.from({ length: 12 }, (_, i) => choice(`h${String(i).padStart(2, "0")}.test`, "10000"));
+  const days = new Map(many.map((c, i) => [c.host, `2026-12-${String(28 - i).padStart(2, "0")}`]));
+  const r = pickHostEntries(many, { ...caps, lastAttemptDay: days });
+  assert.equal(r.totalAtomic, 60_000n);
+  assert.deepEqual(r.entries.map((e) => e.agentId.slice(5)), ["h11.test", "h10.test", "h09.test", "h08.test", "h07.test", "h06.test"]);
+  assert.ok(r.left.every((x) => x.why === "over_run_total"));
+  const cheap = pickHostEntries(many.map((c) => choice(c.host, "4400")), { ...caps, lastAttemptDay: days });
+  assert.equal(cheap.entries.length, 10);
+  assert.deepEqual(cheap.left.map((x) => [x.host, x.why]), [["h01.test", "over_run_count"], ["h00.test", "over_run_count"]]);
+});
+
+test("lastAttemptDayByHost: the newest day per host, undelivered and refused attempts count, dry-run rows do not, a broken time counts as today", () => {
+  const now = Date.parse("2027-01-05T21:00:00Z");
+  const row = (host: string, at: string, outcome = "sent", agentId = `host:${host}`) => ({ agentId, resource: `https://${host}/r`, at, outcome });
+  const m = lastAttemptDayByHost([
+    row("a.test", "2026-12-22T21:00:00.000Z"), row("a.test", "2026-12-01T22:00:00.000Z"),
+    row("refused.test", "2026-12-15T21:00:00.000Z", "refused"),
+    row("dry.test", "2026-12-15T21:00:00.000Z", "would_pay"),
+    row("broken.test", "not a time"), row("future.test", "2027-02-01T00:00:00.000Z"),
+    row("payto.test", "2026-11-08T10:00:00.000Z", "sent", "payto:0x50ab2018c06c6E4eAA9BA52057Eb55eD284912fc"),
+  ], now);
+  assert.deepEqual(Object.fromEntries(m), { "a.test": "2026-12-22", "refused.test": "2026-12-15", "broken.test": "2027-01-05", "future.test": "2027-01-05", "payto.test": "2026-11-08" });
+});
+
+test("pickHostEntries with lastAttemptDay: every host gets its turn, even when some never deliver (30 days, one run a week)", () => {
+  const hosts = Array.from({ length: 24 }, (_, i) => choice(`s${String(i).padStart(2, "0")}.test`, i < 15 ? "5000" : "10000"));
+  const rows: { agentId: string; resource: string; at: string; outcome: string }[] = [];
+  const bought = new Set<string>();
+  for (let week = 0; week < 4; week++) {
+    const now = Date.parse("2026-12-01T21:00:00Z") + week * 7 * 86_400_000;
+    const r = pickHostEntries(hosts, { maxTotalAtomic: HOSTS_RUN.maxTotalAtomic, maxCount: HOSTS_RUN.maxCount, lastAttemptDay: lastAttemptDayByHost(rows, now) });
+    assert.ok(r.totalAtomic <= HOSTS_RUN.maxTotalAtomic && r.entries.length <= HOSTS_RUN.maxCount);
+    for (const e of r.entries) {
+      bought.add(e.agentId);
+      rows.push({ agentId: e.agentId, resource: e.resource, at: new Date(now).toISOString(), outcome: "sent" });
+    }
+  }
+  assert.equal(bought.size, 24);
 });
 
 // ---------- the run's own ledger on top of the lane's ----------
