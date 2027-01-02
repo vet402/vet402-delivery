@@ -165,21 +165,43 @@ export function lastAttemptDayByHost(rows: readonly { agentId: string; resource:
   return m;
 }
 
+/** A host to buy from first in the next run, at exactly these terms. It is spent by the first attempt on or after `fromDay` (UTC). */
+export interface FirstHost {
+  host: string;
+  resource: string;
+  method: "GET" | "POST";
+  payTo: Address;
+  amountAtomic: string;
+  fromDay: string;
+}
+
+/** Inside the run's caps like every other host. Terms that differ from these leave the host out of the run. */
+export const ROBINHOOD_FIRST_HOSTS: readonly FirstHost[] = [
+  { host: "api.beforeape.com", resource: "https://api.beforeape.com/x402/v1/graduations", method: "GET", payTo: "0x231596DE9c72b95B5e2DC3Ccd6CaB81414a970cf", amountAtomic: "10000", fromDay: "2027-01-02" },
+];
+
 /**
  * Pure. With `lastAttemptDay`: the host left longest first (never bought before all others), then cheapest, then by name.
- * Without it: cheapest first, then by name. The order changes no cap. The lock takes the live price when it is lower,
+ * Without it: cheapest first, then by name. A host in `firstHosts` goes before all of them while it is open, and is
+ * left out when its live terms differ from the ones named. The order changes no cap. The lock takes the live price when it is lower,
  * never higher. A host that would cross the total is left out and a later one may still fit.
  */
-export function pickHostEntries(choices: HostChoice[], opts: { maxTotalAtomic: bigint; maxCount: number; runDate?: string; hostRunKind?: HostRunKind; lastAttemptDay?: ReadonlyMap<string, string> }): { entries: ChainBuyEntry[]; totalAtomic: bigint; left: { host: string; why: string }[] } {
+export function pickHostEntries(choices: HostChoice[], opts: { maxTotalAtomic: bigint; maxCount: number; runDate?: string; hostRunKind?: HostRunKind; lastAttemptDay?: ReadonlyMap<string, string>; firstHosts?: readonly FirstHost[] }): { entries: ChainBuyEntry[]; totalAtomic: bigint; left: { host: string; why: string }[] } {
+  const entries: ChainBuyEntry[] = [];
+  const left: { host: string; why: string }[] = [];
+  const day = (host: string): string => opts.lastAttemptDay?.get(host) ?? ""; // "" sorts before every day
+  const open = new Map((opts.firstHosts ?? []).filter((f) => day(f.host) < f.fromDay).map((f) => [f.host, f]));
   const ranked = choices.flatMap((c) => {
     if (!c.chosen) return [];
     const amount = BigInt(c.chosen.liveAmount) < BigInt(c.chosen.amount) ? c.chosen.liveAmount : c.chosen.amount;
+    const named = open.get(c.host);
+    if (named && !(c.chosen.resource === named.resource && c.chosen.method === named.method && eqAddr(c.chosen.payTo, named.payTo) && amount === named.amountAtomic && c.chosen.liveAmount === named.amountAtomic)) {
+      left.push({ host: c.host, why: "named_terms_changed" });
+      return [];
+    }
     return [{ host: c.host, chosen: c.chosen, amount }];
   });
-  const day = (host: string): string => opts.lastAttemptDay?.get(host) ?? ""; // "" sorts before every day
-  ranked.sort((a, b) => (day(a.host) < day(b.host) ? -1 : day(a.host) > day(b.host) ? 1 : 0) || cmpAtomic(a.amount, b.amount) || a.host.localeCompare(b.host));
-  const entries: ChainBuyEntry[] = [];
-  const left: { host: string; why: string }[] = [];
+  ranked.sort((a, b) => Number(open.has(b.host)) - Number(open.has(a.host)) || (day(a.host) < day(b.host) ? -1 : day(a.host) > day(b.host) ? 1 : 0) || cmpAtomic(a.amount, b.amount) || a.host.localeCompare(b.host));
   let totalAtomic = 0n;
   for (const c of ranked) {
     const n = BigInt(c.amount);

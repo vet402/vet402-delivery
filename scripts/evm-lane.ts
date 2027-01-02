@@ -56,7 +56,7 @@ import { homedir } from "node:os";
 import { readUsdcTransfer } from "../src/evm/erc8004.js";
 import { loadEvmAccount, readPublicAddress } from "../src/evm/key.js";
 import { DEXTER_DISCOVERY, STOCK_SELLER, confirmLive, groupByPayTo, laneEntries, mirrorEntries, stockEntries, type LiveChoice, type Probe } from "../src/evm/lane-plan.js";
-import { HOSTS_RUN, LEGACY_HOST_RUN_DATE, POLYGON_LEGACY_HOST_RUN_DATE, RunBudget, acquireHostRunLock, confirmLiveHosts, groupByHost, hostRunFiles, hostRunLedgerProblem, keepPlanned, laneCountCapForHostRun, lastAttemptDayByHost, pickHostEntries, type HostRunKind, type PlanRow } from "../src/evm/lane-hosts.js";
+import { HOSTS_RUN, LEGACY_HOST_RUN_DATE, POLYGON_LEGACY_HOST_RUN_DATE, RunBudget, acquireHostRunLock, confirmLiveHosts, groupByHost, hostRunFiles, hostRunLedgerProblem, keepPlanned, laneCountCapForHostRun, lastAttemptDayByHost, ROBINHOOD_FIRST_HOSTS, pickHostEntries, type HostRunKind, type PlanRow } from "../src/evm/lane-hosts.js";
 import { classifyRecord, predictFacilitator } from "../src/evm/settle-cause.js";
 import { checkLaneFiles } from "../src/evm/chaincheck-run.js";
 import { payChainExit, unresolvedThisRun } from "../src/evm/chaincheck.js";
@@ -530,7 +530,7 @@ if (laneArg === "polygon") {
     // One purchase per host, inside the host run's own caps. No stock entries: those stay on the plain robinhood lane.
     const groups = groupByHost(cat.items, rh, { minAtomic: HOSTS_RUN.minAtomic, maxPerAtomic: HOSTS_RUN.maxPerAtomic, ownHosts: OWN_HOSTS, today: runDate, lastPaid: lastPaid(["robinhood"]) });
     const choices = await confirmLiveHosts(groups, rh, probe, { payer, minAtomic: HOSTS_RUN.minAtomic, maxPerAtomic: HOSTS_RUN.maxPerAtomic });
-    const picked = pickHostEntries(choices, { maxTotalAtomic: HOSTS_RUN.maxTotalAtomic, maxCount: HOSTS_RUN.maxCount, runDate, hostRunKind: "robinhood", lastAttemptDay: lastAttemptDayByHost(recordsRead.rows.filter((r) => r.lane === "robinhood")) });
+    const picked = pickHostEntries(choices, { maxTotalAtomic: HOSTS_RUN.maxTotalAtomic, maxCount: HOSTS_RUN.maxCount, runDate, hostRunKind: "robinhood", lastAttemptDay: lastAttemptDayByHost(recordsRead.rows.filter((r) => r.lane === "robinhood")), firstHosts: ROBINHOOD_FIRST_HOSTS });
     if (picked.entries.length > HOSTS_RUN.maxCount || picked.totalAtomic > HOSTS_RUN.maxTotalAtomic) {
       throw new Error(`host run plan is ${picked.entries.length} purchases totaling ${picked.totalAtomic} atomic, above ${HOSTS_RUN.maxCount} or ${HOSTS_RUN.maxTotalAtomic}; nothing signed`);
     }

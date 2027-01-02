@@ -16,7 +16,7 @@ import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { Budget } from "../src/guard.js";
 import { EVM_CHAINS } from "../src/evm/chains.js";
 import { buyOneOnChain, checkChainAccept, createChainPayment, fencedChainSigner, type ChainBuyDeps, type ChainBuyEntry, type EvmAccept, type TypedDataSigner } from "../src/evm/evm-buy.js";
-import { HOSTS_RUN, RunBudget, acquireHostRunLock, confirmLiveHosts, keepPlanned, lastAttemptDayByHost, groupByHost, hostLedgerKey, hostRunLedgerProblem, pickHostEntries, type HostChoice } from "../src/evm/lane-hosts.js";
+import { HOSTS_RUN, RunBudget, acquireHostRunLock, confirmLiveHosts, keepPlanned, lastAttemptDayByHost, ROBINHOOD_FIRST_HOSTS, groupByHost, hostLedgerKey, hostRunLedgerProblem, pickHostEntries, type HostChoice } from "../src/evm/lane-hosts.js";
 
 const RH = EVM_CHAINS.robinhood;
 const PAYER = getAddress("0x9B59aBF3dc92E7f60A6eeB7c1dEDC6dEB0bB4E51");
@@ -229,6 +229,42 @@ test("pickHostEntries with lastAttemptDay: every host gets its turn, even when s
     }
   }
   assert.equal(bought.size, 24);
+});
+
+test("pickHostEntries with firstHosts: first once at the named terms, left out when a term differs, in the usual order after one attempt", () => {
+  const first = { host: "named.test", resource: "https://named.test/r", method: "GET" as const, payTo: S1, amountAtomic: "10000", fromDay: "2027-01-02" };
+  const caps = { maxTotalAtomic: HOSTS_RUN.maxTotalAtomic, maxCount: HOSTS_RUN.maxCount };
+  const others = Array.from({ length: 12 }, (_, i) => choice(`n${String(i).padStart(2, "0")}.test`, "4400"));
+  const pick = (named: HostChoice, lastDay: string, firstHosts = [first]) => pickHostEntries([...others, named], { ...caps, lastAttemptDay: new Map([["named.test", lastDay]]), firstHosts });
+  const r = pick(choice("named.test", "10000"), "2026-12-01");
+  assert.equal(r.entries[0]!.agentId, "host:named.test");
+  assert.equal(r.entries.filter((e) => e.agentId === "host:named.test").length, 1);
+  assert.equal(r.entries.length, HOSTS_RUN.maxCount);
+  // One attempt on or after the day, whatever came of it, ends it. Two runs on that same day do not buy it first twice.
+  for (const d of ["2027-01-02", "2027-01-05"]) {
+    const later = pick(choice("named.test", "10000"), d);
+    assert.ok(!later.entries.some((e) => e.agentId === "host:named.test"), d);
+    assert.ok(later.left.some((x) => x.host === "named.test" && x.why === "over_run_count"), d);
+  }
+  // Each term on its own: the price (either way), the live price alone, the payee, the URL, the method.
+  const other = (over: Record<string, unknown>) => { const c = choice("named.test", "10000"); return { ...c, chosen: { ...c.chosen!, ...over } } as HostChoice; };
+  for (const c of [choice("named.test", "9999"), choice("named.test", "9000", S1, "10000"), choice("named.test", "10000", S1, "9999"), choice("named.test", "10000", S1, "10001"), choice("named.test", "10000", S2), other({ resource: "https://named.test/r2" }), other({ method: "POST" })]) {
+    const x = pick(c, "2026-12-01");
+    assert.ok(!x.entries.some((e) => e.agentId === "host:named.test"), JSON.stringify(c.chosen));
+    assert.deepEqual(x.left.filter((l) => l.host === "named.test"), [{ host: "named.test", why: "named_terms_changed" }]);
+  }
+  // The caps hold for it too.
+  assert.equal(pickHostEntries([choice("named.test", "10000")], { maxTotalAtomic: 9_999n, maxCount: 10, firstHosts: [first] }).entries.length, 0);
+});
+
+test("ROBINHOOD_FIRST_HOSTS: inside one purchase's cap, one row per host", () => {
+  for (const f of ROBINHOOD_FIRST_HOSTS) {
+    assert.ok(BigInt(f.amountAtomic) >= HOSTS_RUN.minAtomic && BigInt(f.amountAtomic) <= HOSTS_RUN.maxPerAtomic);
+    assert.equal(new URL(f.resource).host, f.host);
+    assert.equal(getAddress(f.payTo), f.payTo);
+    assert.match(f.fromDay, /^\d{4}-\d{2}-\d{2}$/);
+  }
+  assert.equal(new Set(ROBINHOOD_FIRST_HOSTS.map((f) => f.host)).size, ROBINHOOD_FIRST_HOSTS.length);
 });
 
 // ---------- the run's own ledger on top of the lane's ----------
