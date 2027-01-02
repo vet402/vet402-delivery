@@ -1,0 +1,118 @@
+{
+  "type": "x402-observation",
+  "version": 0,
+  "id": "obs_2027-01-01_014380",
+  "observer": {
+    "id": "did:web:vet402.com#obs-key-2026-09",
+    "address": "0x6232335B5264f7aa62a51f8ACc4676D22511Ff3C",
+    "sequence": 14380
+  },
+  "issuedAt": 1798848629,
+  "verdict": {
+    "code": "DELIVERED",
+    "reason": "Payment settled; HTTP 200, non-empty body.",
+    "recheck": null,
+    "checks": {
+      "paymentSettled": true,
+      "httpStatus": 200,
+      "bodyNonEmpty": true,
+      "declaredFormatMatched": null,
+      "sellerReceiptValid": null,
+      "responseHashMatchesSeller": null
+    }
+  },
+  "resourceUrl": "https://ip402.xyz/v1/geo",
+  "payment": {
+    "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+    "scheme": "x402-exact",
+    "transaction": "h9rBq2kTv8sN7fZZpMaNhSkc9DoKN24myAnuG5EinBpxJV5DsoQuZqB5Tn3wiB44m4UgNscBiismyVhFzwL6szU",
+    "payer": "9VaAPD1CPE4i8pquaRwE7LvZXMmvGdgffD4Q8xJgaQRu",
+    "payTo": "7Cd8FJ6hCKKTphtj2oDNQrevkMc4CcHCuLNWkw38so6Q",
+    "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+    "amount": "10000",
+    "decimals": 6,
+    "assetSymbol": "USDC",
+    "settledAt": null
+  },
+  "request": {
+    "method": "GET",
+    "url_hash": "0x98975052276f41e34e11275a39b88b81043a791da451270def8ec30f35834a63",
+    "params_hash": "0x36f95102f6438c8e5c809aaefcb0ca459b8466df47e820887b6225eed9124a02",
+    "params_salted": true,
+    "ts": "2027-01-01T01:30:14.680Z"
+  },
+  "response": {
+    "status": 200,
+    "responseHash": null,
+    "responseHashAlg": null,
+    "responseHashEncoding": null,
+    "responseHashNote": "hash not recorded (the daily remeasure run does not hash the response)",
+    "contentType": null,
+    "bytes": null,
+    "receivedAt": null,
+    "latencyMs": null
+  },
+  "offer": null,
+  "sellerReceipt": null,
+  "scope": {
+    "proves": [
+      "observer-signed-at-time",
+      "payment-on-chain",
+      "response-status-at-time",
+      "existed-by-anchor-time"
+    ],
+    "doesNotProve": [
+      "content-correctness",
+      "seller-trustworthiness",
+      "seller-availability-now",
+      "refund-entitlement"
+    ],
+    "vantage": "Seen from vet402's network only.",
+    "text": "Proves vet402 paid and what HTTP status came back at this time. Does not prove the content is correct."
+  },
+  "notRecorded": [
+    "request.ts: the time recorded is when the spend was reserved, just before the paid request",
+    "response.contentType",
+    "response.bytes",
+    "response.receivedAt",
+    "response.latencyMs",
+    "payment.settledAt",
+    "declared output format (not checked in this run)",
+    "response.responseHash: hash not recorded (the daily remeasure run does not hash the response)"
+  ],
+  "source": {
+    "dataset": "remeasure-solana-2027-01-01",
+    "row": "rows[29]"
+  },
+  "contact": "https://vet402.com/",
+  "anchor": {
+    "status": "anchored",
+    "day": "2027-01-01",
+    "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+    "tx": "45htqQqYpioSzSoYXaLBoRtTMudp4LJHgei1wNeZXkjwXhpiBVa7AwrZBt8M1AExPMD5DtJ5hYo7mfmKNi7AHzZt",
+    "root": "0x064ee76f9a675a2ef612698e8d30c3b03c3f7b220d985bf9fe4d0d982a890376",
+    "leafIndex": 22,
+    "proof": [
+      "0x4d72edb5818b544b63b517bde5edf3d1f0f9fcb162b9be3956b96561b9eba19a",
+      "0xe9f446b2d44f1f520f967932ac3b58415cf6580cc3680d230a88bf85eb9e7a89",
+      "0x73a22298b41877260365f701587d660507e43856c8cd5bb7bdece525c8221284",
+      "0xb1bc7eb0cb9e9e7f76c0d6033d552fe29d780c4e447e41a36502efdeaea5ce67",
+      "0xe28f2a034e742fd36609cf333478111acae3987bc76c644262f2d3623b96a2bc",
+      "0x688bc846d57af5b050830ed87d70a147dd4677897f6ca5d1ad5a27c75f79825e",
+      "0x977dfdf71163f37f70d8cf40a513736f89f52230e836e282299b2d8b223710cc",
+      "0x183def1719edbb420eaeb9688580b63aa69b18e8b4767347731e342d6142b7eb"
+    ],
+    "count": 145,
+    "sequenceRange": [
+      14358,
+      14502
+    ],
+    "observerAddress": "0x6232335B5264f7aa62a51f8ACc4676D22511Ff3C",
+    "anchoredAt": "2027-01-02T00:15:13.000Z"
+  },
+  "corrections": [],
+  "signature": {
+    "format": "eip712",
+    "signature": "0x5e9e2f66300973cfa5296e1a8e0100670546a0094e4bdae6cbf5bb7c3558c9107258acc1f80a5115701129f22a263e71e768255b3093eff4e03eac49f39f940f1b"
+  }
+}
