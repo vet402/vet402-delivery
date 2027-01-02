@@ -225,7 +225,12 @@ test("pickHostEntries with lastAttemptDay: every host gets its turn in four week
     const r = pickHostEntries(hosts, { maxTotalAtomic: HOSTS_RUN.maxTotalAtomic, maxCount: HOSTS_RUN.maxCount, lastAttemptDay: lastAttemptDayByHost(rows, now) });
     assert.ok(r.totalAtomic <= HOSTS_RUN.maxTotalAtomic && r.entries.length <= HOSTS_RUN.maxCount);
     if (week === 0) refusedFirst = r.entries[0]!.agentId;
-    if (week === 1) assert.ok(!r.entries.some((e) => e.agentId === refusedFirst));
+    // Only the room that no new host fits in may go to a host of the week before, the refused one too.
+    if (week === 1) {
+      const seen = r.entries.map((e) => bought.has(e.agentId));
+      assert.ok(seen.indexOf(false) === 0 && !seen.slice(seen.indexOf(true) === -1 ? seen.length : seen.indexOf(true)).includes(false));
+      assert.ok(r.entries[0]!.agentId !== refusedFirst);
+    }
     for (const e of r.entries) {
       bought.add(e.agentId);
       rows.push({ agentId: e.agentId, resource: e.resource, at: new Date(now).toISOString(), outcome: e.agentId === refusedFirst ? "refused" : "sent" });
